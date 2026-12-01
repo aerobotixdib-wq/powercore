@@ -618,6 +618,11 @@ const defaults=[
 ].map(([name,planned,spent])=>({name,planned,spent}));
 let state={start:'2026-11-07',cash:1200,buckets:defaults,unassigned:0,example:true,history:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.buckets))state=s;}catch(e){}
+const DEMO=/[?&]demo=hook\b/.test(location.search);
+if(DEMO){const t=new Date(),d=n=>{const x=new Date(t);x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+  state={start:d(18),cycId:d(18),cash:800,unassigned:0,example:false,history:[],name:'Indrajit',goals:[],loans:[],merchants:{},
+  buckets:[['Grocery',8000,5600],['Payments to people',5000,2500],['Loan EMI',9500,0],['Eating out / Online food',3000,3000],['Bills & Recharge',2500,1400],['Online shopping',2000,1200],['Travel',2000,900],['Misc',1500,600],['Savings',6500,0]].map(([name,planned,spent])=>({name,planned,spent})),
+  txns:[{id:'d1',date:d(1),amt:380,bucket:'Eating out / Online food',name:'Zomato'},{id:'d2',date:d(4),amt:650,bucket:'Eating out / Online food',name:'Pizza with family'},{id:'d3',date:d(7),amt:240,bucket:'Eating out / Online food',name:'Momo stall'},{id:'d4',date:d(9),amt:1730,bucket:'Eating out / Online food',name:'Birthday dinner'}]};}
 if(state.example===undefined)state.example=true;
 state.unassigned=state.unassigned||0;state.history=state.history||[];
 state.cycId=state.cycId||state.start;
@@ -645,7 +650,7 @@ state.loans=state.loans.filter(l=>!l.fromSalary).map(l=>l.kind==='Interest'?{...
   kind:l.type==='card'?'Credit card bill':l.type==='emi'?'EMI':'Monthly interest',amount:l.emi||null,paidCycle:l.paidCycle,paidAmt:l.paidAmt,ex:l.ex});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const toNum=v=>Number(String(v).replace(/[^\d]/g,''))||0;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const save=()=>{if(DEMO)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const $=id=>document.getElementById(id);
 const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -702,7 +707,7 @@ function render(){
     const left=b.planned-b.spent, used=b.planned?b.spent/b.planned:0;
     const sv=b.name==='Savings',ln=b.name==='Loan EMI';
     const el=document.createElement('article');
-    el.className='b tap'+(sv?'':left<0?' over':used>=.85?' warn':'');
+    el.className='b tap'+(sv?'':(left<0||(left===0&&b.planned&&!ln))?' over':used>=.85?' warn':'');
     el.innerHTML=`<div class="ring"><span class="ic"></span></div><span class="name"></span><span class="left num"></span><span class="pct num"></span>`;
     el.querySelector('.ring').style.setProperty('--p',sv?0:Math.min(100,used*100));
     if(sv||ln){
@@ -1065,7 +1070,7 @@ function renderBucket(name){
   sub='b:'+name;$('subPage').className='page';$('subTitle').textContent=name;
   const B=$('subBody');B.innerHTML='';
   const left=b.planned-b.spent;
-  const hero=mk('section','hero'+(left<0?' over':''));
+  const hero=mk('section','hero'+((left<0||(left===0&&b.planned))?' over':''));
   hero.append(mk('span','label','Left this cycle'),mk('span','big num',left<0?'Over by '+inr(-left):inr(left)));
   const r=mk('div','row num');r.append(mk('span',null,'Planned '+inr(b.planned)),mk('span',null,'Spent '+inr(b.spent)));
   {const oc=cardIn(name);if(oc)r.append(mk('span',null,'+'+inr(oc)+' on credit card'))}
