@@ -618,7 +618,8 @@ const defaults=[
 ].map(([name,planned,spent])=>({name,planned,spent}));
 let state={start:'2026-11-07',cash:1200,buckets:defaults,unassigned:0,example:true,history:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.buckets))state=s;}catch(e){}
-const DEMO=/[?&]demo=hook\b/.test(location.search);
+let DEMOSW=false;try{DEMOSW=localStorage.getItem('moneyBuckets.demo')==='1'}catch(e){}
+const DEMO=DEMOSW||/[?&]demo=hook\b/.test(location.search);
 if(DEMO){const t=new Date(),d=n=>{const x=new Date(t);x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
   state={start:d(18),cycId:d(18),cash:800,unassigned:0,example:false,history:[],name:'Indrajit',goals:[],loans:[],merchants:{},
   buckets:[['Grocery',8000,5600],['Payments to people',5000,2500],['Loan EMI',9500,0],['Eating out / Online food',3000,3000],['Bills & Recharge',2500,1400],['Online shopping',2000,1200],['Travel',2000,900],['Misc',1500,600],['Savings',6500,0]].map(([name,planned,spent])=>({name,planned,spent})),
@@ -1296,7 +1297,8 @@ function renderMe(){
   l.append(setRow('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18','Language',state.lang==='as'?'অসমীয়া':'English',null,setLanguage));
   l.append(setRow('M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3','App lock',state.pin?'On · asks for your PIN when the app opens':'Off · protect the app with a 4-digit PIN',state.pin?'On':'',appLockSetting));
   if(!standalone())l.append(setRow('M12 4v12M7 11l5 5 5-5M5 20h14','Install as app',deferredPrompt?'Put it on your home screen, works offline':isIOS?'Add to Home Screen from Safari':'From your browser menu',null,installApp));
-  l.append(setRow('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3','Clear saved data','Payments only, or everything',null,()=>$('resetBtn').click()));
+  l.append(setRow('M4 6h16v10H4zM9 20h6M12 16v4','Demo for recording',DEMOSW?'On · showing sample data, your own data is safe':'Off · show sample data for making a video',DEMOSW?'On':'',()=>{try{DEMOSW?localStorage.removeItem('moneyBuckets.demo'):localStorage.setItem('moneyBuckets.demo','1')}catch(e){}location.reload()}));
+  if(!DEMO)l.append(setRow('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3','Clear saved data','Payments only, or everything',null,()=>$('resetBtn').click()));
   B.append(l);
 }
 function applyPlan(sp,base){
