@@ -96,6 +96,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .flabel{font-size:13px;color:var(--muted);font-weight:500}
 .bigin{font:600 32px var(--display);padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
 .linkbtn{align-self:flex-start;background:none;border:1.5px solid var(--accent);color:var(--accent);border-radius:999px;padding:9px 16px;font:600 14px var(--body);cursor:pointer}
+.track{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;margin:6px 0 10px;padding:14px 16px;border-radius:18px;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--text,inherit);cursor:pointer;font:500 13px var(--body)}
+.track b{font:700 15px var(--body);color:var(--accent)}
+.track span{opacity:.8;line-height:1.4}
 .alist{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:4px 14px}
 .arow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .arow:last-child{border-bottom:0}
@@ -513,6 +516,7 @@ input[type=date].txtin{min-height:46px}
       <p class="cycle" id="incInfo"></p>
       <button class="linkbtn" id="useLast">Use last cycle's plan</button>
       <button class="linkbtn" id="useSug">Use suggested plan</button>
+      <button class="track" id="trackBtn" type="button"><b>First month? Just track</b><span>No limits. Spend as you normally do and pick a bucket for each payment. Next month the app suggests a plan from what you actually spent.</span></button>
       <div class="alist" id="alist"></div>
     </section>
   </div>
@@ -612,9 +616,10 @@ input[type=date].txtin{min-height:46px}
 <script>
 const KEY='moneyBuckets.v1';
 const defaults=[
-  ['Grocery',8000,5200],['Payments to people',5000,3000],['Loan EMI',9500,9500],
-  ['Eating out / Online food',3000,2850],['Bills & Recharge',2500,1400],['Online shopping',2000,2350],
-  ['Travel',2000,600],['Misc',1500,700],['Savings',6500,0]
+  ['Grocery',7000,4600],['House rent',6000,6000],['Bills & Recharge',2500,1400],['Fuel & Travel',2500,1300],
+  ['Eating out / Online food',3000,2850],['Online shopping',2000,2350],['Medical',1500,400],['Kids & School',3000,1800],
+  ['Payments to people',3000,1500],['Personal care',800,350],['Entertainment',700,500],['Gifts & Festivals',1000,0],
+  ['Loan EMI',6500,6500],['Misc',1000,600],['Savings',5000,0]
 ].map(([name,planned,spent])=>({name,planned,spent}));
 let state={start:'2026-11-07',cash:1200,buckets:defaults,unassigned:0,example:true,history:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.buckets))state=s;}catch(e){}
@@ -673,7 +678,7 @@ const BICON={'Grocery':['shopping_basket','#2E9D57'],'Payments to people':['grou
   'Eating out / Online food':['restaurant','#EF7A1A'],'Bills & Recharge':['bolt','#D99A00'],'Online shopping':['shopping_bag','#DB3F76'],
   'Travel':['directions_bus','#1797D2'],'Misc':['category','#7B68B5'],'Savings':['savings','#00897B']};
 const BKEY=[[/medic|health|doctor|hospital|pharma/i,'medical_services','#E0484A'],[/school|fee|tuition|educat|college|book/i,'school','#7A4FD8'],
-  [/rent|house|home|flat/i,'home','#C2703D'],[/fuel|petrol|diesel|gas/i,'local_gas_station','#5E7383'],[/phone|mobile|recharge|wifi|internet/i,'smartphone','#3B82F6'],
+  [/rent|house|home|flat/i,'home','#C2703D'],[/fuel|petrol|diesel|gas/i,'local_gas_station','#5E7383'],[/personal|salon|care|beauty/i,'face','#C0569B'],[/entertain|movie|netflix|ott|game/i,'movie','#8E44AD'],[/phone|mobile|recharge|wifi|internet/i,'smartphone','#3B82F6'],
   [/kid|child|baby|son|daughter/i,'child_care','#E26AA8'],[/pet|dog|cat/i,'pets','#A0702F'],[/gift|festival|puja|bihu|wedding/i,'redeem','#D9468F'],
   [/food|eat|restaurant|swiggy|zomato/i,'restaurant','#EF7A1A'],[/travel|trip|bus|cab|train/i,'directions_bus','#1797D2'],[/saving/i,'savings','#00897B']];
 function bIcon(name){
@@ -685,13 +690,14 @@ function paintIcon(el,name){
   const b=bIcon(name||'');el.innerHTML='';const g=document.createElement('span');g.className='ms';g.textContent=b.i;el.append(g);
   el.style.color=b.c;el.style.background='color-mix(in srgb, '+b.c+' 14%, var(--surface))';
 }
+const TR=()=>!!state.track;
 function render(){
   const planned=state.buckets.reduce((a,b)=>a+b.planned,0);
   const spent=state.buckets.reduce((a,b)=>a+b.spent,0);
   const day=Math.max(1,Math.floor((Date.now()-new Date(state.start+'T00:00'))/864e5)+1);
   const total=planned+state.unassigned;
   $('exNote').hidden=true;
-  $('cycle').textContent='Day '+day+' of cycle';
+  $('cycle').textContent='Day '+day+' of cycle'+(TR()?' · just tracking':'');
   $('cycleLine').textContent='Cycle started '+fmtDate(state.start);
   $('bCount').textContent=state.buckets.length+' active';
   const ut=state.untracked||0;
@@ -700,7 +706,7 @@ function render(){
   $('pctAvail').textContent=(total?Math.max(0,Math.round(100*(total-spent-ut)/total)):0)+'% available';
   $('barAll').style.width=(total?Math.max(0,100*(total-spent-ut)/total):0)+'%';
   $('cash').textContent=inr(state.cash);
-  $('unas').textContent=state.unassigned>0?'Unassigned '+inr(state.unassigned):'';
+  $('unas').textContent=state.unassigned>0&&!TR()?'Unassigned '+inr(state.unassigned):'';
   const sb=state.buckets.find(x=>x.name==='Savings');
   $('spentAll').textContent=inr(spent-(sb?sb.spent:0)+ut)+' spent';
   const g=$('grid');g.innerHTML='';
@@ -708,9 +714,9 @@ function render(){
     const left=b.planned-b.spent, used=b.planned?b.spent/b.planned:0;
     const sv=b.name==='Savings',ln=b.name==='Loan EMI';
     const el=document.createElement('article');
-    el.className='b tap'+(sv?'':(left<0||(left===0&&b.planned&&!ln))?' over':used>=.85?' warn':'');
+    el.className='b tap'+(sv||(TR()&&!b.planned)?'':(left<0||(left===0&&b.planned&&!ln))?' over':used>=.85?' warn':'');
     el.innerHTML=`<div class="ring"><span class="ic"></span></div><span class="name"></span><span class="left num"></span><span class="pct num"></span>`;
-    el.querySelector('.ring').style.setProperty('--p',sv?0:Math.min(100,used*100));
+    el.querySelector('.ring').style.setProperty('--p',sv||(TR()&&!b.planned)?0:Math.min(100,used*100));
     if(sv||ln){
       const bd=document.createElement('span');bd.className='badge';bd.innerHTML=svg('M9 6l6 6-6 6');el.querySelector('.ring').appendChild(bd);
       el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Open '+(sv?'savings goals':'loans'));
@@ -723,10 +729,10 @@ function render(){
     }
     const ic=el.querySelector('.ic');
     paintIcon(ic,b.name);
-    el.querySelector('.left').textContent=left<0?'−'+inr(-left):inr(left)+' left';
+    el.querySelector('.left').textContent=TR()&&!b.planned&&!sv?inr(b.spent)+' spent':left<0?'−'+inr(-left):inr(left)+' left';
     el.style.setProperty('--bc',bIcon(b.name).c);
     const oc=cardIn(b.name);
-    el.querySelector('.pct').textContent=oc&&!sv&&!ln?'+'+inr(oc)+' on card':sv?'Tap for goals':left<0?'Over budget':ln?'Tap for loans':b.planned?Math.round(used*100)+'% used':'Not planned';
+    el.querySelector('.pct').textContent=oc&&!sv&&!ln?'+'+inr(oc)+' on card':sv?'Tap for goals':TR()&&!b.planned&&!ln?'No limit':left<0?'Over budget':ln?'Tap for loans':b.planned?Math.round(used*100)+'% used':'Not planned';
     el.querySelector('.name').textContent=b.name;
     el.title=b.planned?inr(b.spent)+' spent of '+inr(b.planned):'Not planned yet';
     g.appendChild(el);
@@ -805,9 +811,9 @@ $('incNext').onclick=()=>{
     $('incInfo').textContent=inc.type==='new'
       ?'Fill how much goes into each bucket this cycle.'+(carry?' '+inr(carry)+' left over from the current cycle will move to Savings.':'')
       :'Add this extra money to any buckets. Anything you leave stays unassigned.';
-    $('useLast').hidden=inc.type!=='new';$('useSug').hidden=inc.type!=='new'||!state.history.length;
+    $('useLast').hidden=inc.type!=='new'||state.example||TR();$('useSug').hidden=inc.type!=='new'||state.example||!(state.history.length||curSpent());$('trackBtn').hidden=inc.type!=='new';inc.track=false;
     $('incNext').textContent='Save';
-    if(inc.type==='new'&&state.autoPlan){const sp=suggestPlan(inc.amount);if(sp)state.buckets.forEach(b=>{inc.alloc[b.name]=sp.plan[b.name]||0})}
+    if(inc.type==='new'&&state.autoPlan){const sp=suggestPlan(inc.amount,true);if(sp)state.buckets.forEach(b=>{inc.alloc[b.name]=sp.plan[b.name]||0})}
     if(inc.type==='new'&&cardDueAll()&&!inc.alloc['Loan EMI'])inc.alloc['Loan EMI']=emiTotal();
     renderAlloc();if(inc.type==='new'&&state.autoPlan&&state.history.length)toast('Suggested plan filled in. Change any amount.');return;
   }
@@ -820,10 +826,10 @@ $('incNext').onclick=()=>{
     state.buckets=state.buckets.map(b=>({name:b.name,planned:(inc.alloc[b.name]||0)+(isSav(b)?savLeft+carry:0),spent:0}));
     if(state.example){state.goals=state.goals.filter(g=>!g.ex);state.loans=state.loans.filter(l=>!l.ex);state.txns=state.txns.filter(t=>!t.ex);state.history=state.history.filter(h=>!h.ex)}
     const dues=state.loans.filter(isCard).map(l=>[l,nextBill(l)]);
-    state.start=today();state.unassigned=left;state.example=false;state.untracked=0;state.income=inc.amount;state.cycId='c'+Date.now();
+    state.track=!!inc.track;state.start=today();state.unassigned=left;state.example=false;state.untracked=0;state.income=inc.amount;state.cycId='c'+Date.now();
     {const lb=loanBucket();let room=lb?lb.planned:0;
      dues.forEach(([l,d])=>{l.billDue=d;const a=Math.min(d,room);if(a>0&&lb){lb.spent+=a;room-=a;l.paidAmt=a;l.paidCycle=state.cycId}});}
-    save();render();closeIncome();toast(carry?'New cycle started. '+inr(carry)+' moved to Savings':'New cycle started');
+    save();render();closeIncome();toast(state.track?'Tracking month started. No limits, just pick a bucket when you pay':carry?'New cycle started. '+inr(carry)+' moved to Savings':'New cycle started');
     if(state.history.length)setTimeout(()=>openSub('an:'+(state.history.length-1)),500);
   }else{
     state.income=incomeOf(cyc(-1))+inc.amount;
@@ -833,6 +839,7 @@ $('incNext').onclick=()=>{
   }
 };
 $('incomeBtn').onclick=openIncome;
+$('trackBtn').onclick=()=>{inc.alloc={};inc.track=true;$('incNext').click()};
 
 /* Move money between buckets */
 $('moveBtn').onclick=()=>{
@@ -1071,9 +1078,10 @@ function renderBucket(name){
   sub='b:'+name;$('subPage').className='page';$('subTitle').textContent=name;
   const B=$('subBody');B.innerHTML='';
   const left=b.planned-b.spent;
-  const hero=mk('section','hero'+((left<0||(left===0&&b.planned))?' over':''));
-  hero.append(mk('span','label','Left this cycle'),mk('span','big num',left<0?'Over by '+inr(-left):inr(left)));
-  const r=mk('div','row num');r.append(mk('span',null,'Planned '+inr(b.planned)),mk('span',null,'Spent '+inr(b.spent)));
+  const tk=TR()&&!b.planned&&b.name!=='Savings';
+  const hero=mk('section','hero'+(!tk&&(left<0||(left===0&&b.planned))?' over':''));
+  hero.append(mk('span','label',tk?'Spent this cycle':'Left this cycle'),mk('span','big num',tk?inr(b.spent):left<0?'Over by '+inr(-left):inr(left)));
+  const r=mk('div','row num');if(tk)r.append(mk('span',null,'No limit this cycle · just tracking'));else r.append(mk('span',null,'Planned '+inr(b.planned)),mk('span',null,'Spent '+inr(b.spent)));
   {const oc=cardIn(name);if(oc)r.append(mk('span',null,'+'+inr(oc)+' on credit card'))}
   hero.append(r);B.append(hero);
   const tx=(state.txns||[]).filter(t=>t.bucket===name),cur=tx.filter(t=>inCur(t)),old=tx.filter(t=>!inCur(t));
@@ -1085,6 +1093,21 @@ function renderBucket(name){
     const s2=mk('div','sechead');s2.append(mk('h4',null,'Earlier cycles'));B.append(s2);
     const l=mk('div','alist');old.slice(0,20).forEach(t=>l.append(txRow(t)));B.append(l);
   }
+  if(name!=='Savings'&&name!=='Loan EMI')B.append(act('Rename or remove this bucket',()=>editBucket(name),'pill-btn wide'));
+}
+function editBucket(name){
+  openForm({title:'Edit bucket',ok:'Save',delLabel:'Remove bucket',fields:[{id:'n',type:'text',label:'Bucket name',value:name}],
+    onSubmit:v=>{const n=(v.n||'').trim();if(!n)return 'Type a name for the bucket.';
+      if(n===name)return;
+      if(state.buckets.some(b=>b.name.toLowerCase()===n.toLowerCase()&&b.name!==name))return 'A bucket with this name already exists.';
+      const b=state.buckets.find(x=>x.name===name);b.name=n;
+      (state.txns||[]).forEach(t=>{if(t.bucket===name)t.bucket=n});
+      Object.keys(state.merchants||{}).forEach(k=>{if(state.merchants[k]===name)state.merchants[k]=n});
+      sub='b:'+n;done('Bucket renamed')},
+    onDelete:()=>{const b=state.buckets.find(x=>x.name===name);
+      if(b.spent>0)return 'This bucket has spending in this cycle. You can remove it after your next New Income.';
+      state.unassigned+=b.planned;state.buckets=state.buckets.filter(x=>x!==b);
+      $('fSheet').hidden=true;$('subPage').hidden=true;done('Bucket removed')}});
 }
 
 /* Analysis: plain maths on your own cycles, no AI */
@@ -1100,8 +1123,9 @@ function cycleLen(){
   const h=state.history.filter(x=>x.end);if(!h.length)return 30;
   return Math.max(7,Math.round(h.reduce((a,x)=>a+(new Date(x.end)-new Date(x.start))/864e5,0)/h.length));
 }
-function suggestPlan(amount){
-  const past=state.history.slice(-3);if(!past.length)return null;
+const curSpent=()=>!state.example&&state.buckets.some(b=>b.spent>0);
+function suggestPlan(amount,withCur){
+  const past=[...state.history,...(withCur&&curSpent()?[{buckets:state.buckets}]:[])].slice(-3);if(!past.length)return null;
   const plan={};let sum=0;
   state.buckets.forEach(b=>{
     if(b.name==='Savings')return;
@@ -1211,7 +1235,7 @@ function renderAnalysis(i){
 }
 $('anBtn').onclick=()=>openSub('an');
 $('useSug').onclick=()=>{
-  const s=suggestPlan(inc.amount);if(!s)return;
+  const s=suggestPlan(inc.amount,true);if(!s)return;
   state.buckets.forEach(b=>{inc.alloc[b.name]=s.plan[b.name]||0});renderAlloc();
   toast(s.short?'This plan is '+inr(s.short)+' more than your income. Lower some buckets.':'Filled with the suggested plan. Change any amount.');
 };
@@ -1351,7 +1375,7 @@ function editTxn(t){
     onDelete:()=>{txApply(t,-1);state.txns=state.txns.filter(x=>x!==t);done('Payment deleted')}});
 }
 /* ===== Language: English (default) or Assamese ===== */
-const AS_EXACT={
+const AS_EXACT={'First month? Just track':'প্ৰথম মাহ? কেৱল হিচাপ ৰাখক','No limits. Spend as you normally do and pick a bucket for each payment. Next month the app suggests a plan from what you actually spent.':'কোনো limit নাই। সদায় যেনেকৈ খৰচ কৰে তেনেকৈয়ে কৰক, প্ৰতিটো payment ৰ বাবে এটা bucket বাছক। পিছৰ মাহত আপোনাৰ সঁচা খৰচ চাই app টোৱে এটা plan দিব।','No limit':'Limit নাই','Spent this cycle':'এই cycle ত খৰচ','No limit this cycle · just tracking':'এই cycle ত limit নাই · কেৱল হিচাপ','Rename or remove this bucket':'Bucket টোৰ নাম সলনি কৰক বা আঁতৰাওক','Edit bucket':'Bucket সলনি কৰক','Bucket name':'Bucket ৰ নাম','Remove bucket':'Bucket আঁতৰাওক','Bucket renamed':'Bucket ৰ নাম সলনি হ’ল','Bucket removed':'Bucket আঁতৰোৱা হ’ল','Tracking month started. No limits, just pick a bucket when you pay':'হিচাপৰ মাহ আৰম্ভ হ’ল। Limit নাই, pay কৰোঁতে কেৱল bucket বাছক','This bucket has spending in this cycle. You can remove it after your next New Income.':'এই cycle ত এই bucket ৰ পৰা খৰচ হৈছে। পিছৰ New Income ৰ পিছত আঁতৰাব পাৰিব।',
 'Your Buckets':'আপোনাৰ Buckets','# active':'# টা active','Move money':'টকা Move কৰক','Left this cycle':'এই cycle ত বাকী',
 'left of #':'# ৰ ভিতৰত বাকী','#% available':'#% বাকী আছে','# spent':'# খৰচ হ’ল','Cash in hand':'হাতত থকা Cash','Cash in hand:':'হাতত থকা Cash:',
 'See analysis':'Analysis চাওক','Day # of cycle':'Cycle ৰ # নং দিন','# left':'# বাকী','#% used':'#% খৰচ হ’ল','Not planned':'Plan কৰা নাই',
@@ -1400,6 +1424,7 @@ const AS_EXACT={
 'Income minus spending. Left-over money moves to Savings when a new cycle starts.':'Income ৰ পৰা খৰচ বাদ দি। নতুন cycle আৰম্ভ হ’লে বাকী টকা Savings লৈ যায়।'
 };
 const AS_RE=[
+[/^(₹[\d,]+) spent$/,'$1 খৰচ'],[/^(₹[\d,]+) spent so far$/,'এতিয়ালৈ $1 খৰচ'],[/^(.+) spent after this$/,'ইয়াৰ পিছত $1 ত খৰচ'],[/^Day (\d+) of cycle · just tracking$/,'Cycle ৰ $1 দিন · কেৱল হিচাপ'],
 [/^Namaste, (.+?) 👋$/,'নমস্কাৰ, $1 👋'],[/^Cycle started (.+)$/,'$1 ৰ পৰা cycle আৰম্ভ'],[/^(₹[\d,]+) taken from (.+)$/,'$2 ৰ পৰা $1 কটা হ’ল'],
 [/^New cycle started\. (₹[\d,]+) moved to Savings$/,'নতুন cycle আৰম্ভ হ’ল। $1 Savings লৈ গ’ল'],[/^(₹[\d,]+) moved to (.+)$/,'$1 $2 লৈ গ’ল'],
 [/^(₹[\d,]+) on (.+)\. Added to its next bill$/,'$2 ত $1 · পিছৰ bill ত যোগ হ’ল'],[/^(.+) left after this$/,'ইয়াৰ পিছত $1 ত বাকী'],[/^(.+) will be over by$/,'$1 ৰ budget পাৰ হ’ব'],
@@ -1513,7 +1538,7 @@ function renderPay(){
   state.buckets.filter(b=>b.name!=='Savings').forEach(b=>{
     const lf=b.planned-b.spent,c=mk('button','chip brow');c.type='button';c.setAttribute('aria-pressed',b.name===pay.bucket);
     const bi=mk('span','mini');paintIcon(bi,b.name);
-    const bt=mk('span','nm');bt.append(mk('span',null,b.name),mk('small','num'+(lf<0?' bad':''),lf<0?'Over by '+inr(-lf):inr(lf)+' left'));
+    const bt=mk('span','nm');const tk=TR()&&!b.planned;bt.append(mk('span',null,b.name),mk('small','num'+(!tk&&lf<0?' bad':''),tk?inr(b.spent)+' spent so far':lf<0?'Over by '+inr(-lf):inr(lf)+' left'));
     c.append(bi,bt,mk('i','tick'));
     c.onclick=()=>{pay.bucket=b.name;ch.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed','false'));c.setAttribute('aria-pressed','true');$('pErr').textContent='';payFoot()};
     ch.append(c);
@@ -1526,6 +1551,7 @@ $('pClear').onclick=()=>{pay.payee=null;renderPay()};
 function payFoot(){
   const b=state.buckets.find(x=>x.name===pay.bucket),c=$('payInfo');
   if(!b){c.className='counter';c.replaceChildren(document.createTextNode('Choose a bucket'),mk('b',null,'to pay from'))}
+  else if(TR()&&!b.planned){c.className='counter num';c.replaceChildren(document.createTextNode(b.name+' spent after this'),mk('b',null,inr(b.spent+pay.amt)))}
   else{const left=b.planned-b.spent-pay.amt;c.className='counter num'+(left<0?' over':'');
     c.replaceChildren(document.createTextNode(left<0?b.name+' will be over by':b.name+' left after this'),mk('b',null,inr(Math.abs(left))))}
   renderApps();
