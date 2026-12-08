@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000">
+<title>Prompter</title>
+<style>
+:root{--acc:#22c55e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,system-ui,"Noto Sans Bengali",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+/* setup screen */
+#setup{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));gap:12px;background:#0d1117;overflow:auto}
+#setup h1{margin:0;font-size:22px}
+#setup p{margin:0;color:#9aa4b2;font-size:14px}
+textarea{flex:1;min-height:220px;width:100%;border-radius:14px;border:1px solid #2b3340;background:#161b22;color:#fff;padding:14px;font-size:18px;line-height:1.5;resize:none}
+.row{display:flex;align-items:center;gap:12px;font-size:15px}
+.row label{min-width:92px;color:#c9d1d9}
+.row input[type=range]{flex:1}
+.row output{min-width:36px;text-align:right;color:#9aa4b2}
+.big{background:var(--acc);color:#04210f;font-weight:700;font-size:18px;padding:16px;border-radius:16px}
+.ghost{background:#21262d;padding:12px 16px;border-radius:12px;font-size:15px}
+.err{color:#ff8a8a;font-size:14px;min-height:18px}
+/* studio */
+#studio{position:fixed;inset:0;display:none}
+video#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#prompt{position:absolute;left:0;right:0;top:0;height:var(--ph,42%);overflow:hidden;
+  background:linear-gradient(rgba(0,0,0,var(--bg,.55)),rgba(0,0,0,var(--bg,.55)));
+  -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+#txt{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 22px 60vh;font-size:var(--fs,30px);line-height:1.45;font-weight:600;white-space:pre-wrap;text-align:center;will-change:transform}
+#txt.mir{transform-origin:center}
+#line{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + var(--fs,30px)*1.9);height:2px;background:rgba(34,197,94,.55);pointer-events:none}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+#rec{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:transparent;display:grid;place-items:center}
+#rec i{width:56px;height:56px;border-radius:50%;background:#ef4444;transition:.2s}
+#rec.on i{width:30px;height:30px;border-radius:8px}
+.side{display:flex;gap:8px;align-items:center}
+.pill{background:rgba(0,0,0,.55);padding:10px 14px;border-radius:999px;font-size:14px;font-weight:600}
+#timer{position:absolute;top:calc(var(--ph,42%) + 10px);left:50%;transform:translateX(-50%);background:#ef4444;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:700;display:none}
+#count{position:absolute;inset:0;display:none;place-items:center;font-size:130px;font-weight:800;text-shadow:0 4px 30px #000}
+#hint{position:absolute;top:calc(var(--ph,42%) + 10px);left:0;right:0;text-align:center;font-size:13px;color:#ddd;text-shadow:0 1px 4px #000}
+/* result */
+#result{position:fixed;inset:0;display:none;flex-direction:column;background:#0d1117;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));gap:12px}
+#result video{flex:1;width:100%;min-height:0;background:#000;border-radius:14px;object-fit:contain}
+#result .btns{display:flex;gap:10px}
+#result .btns button{flex:1}
+</style></head>
+<body>
+<section id="setup">
+  <h1>Prompter</h1>
+  <p>Paste your script. The text scrolls at the top, near the front camera, while you record yourself.</p>
+  <textarea id="script" placeholder="আপোনাৰ script ইয়াত লিখক বা paste কৰক…"></textarea>
+  <div class="row"><label for="fs">Text size</label><input id="fs" type="range" min="20" max="56" value="32"><output id="fsO">32</output></div>
+  <div class="row"><label for="sp">Scroll speed</label><input id="sp" type="range" min="5" max="120" value="35"><output id="spO">35</output></div>
+  <div class="row"><label for="ph">Text area</label><input id="ph" type="range" min="25" max="70" value="40"><output id="phO">40%</output></div>
+  <div class="row"><label for="cd">Countdown</label><input id="cd" type="range" min="0" max="5" value="3"><output id="cdO">3s</output></div>
+  <div class="err" id="err"></div>
+  <button class="big" id="go">Open camera</button>
+</section>
+
+<section id="studio">
+  <video id="cam" playsinline autoplay muted></video>
+  <div id="prompt"><div id="txt"></div><div id="line"></div></div>
+  <div id="hint">Tap the text to pause or play · drag it to move back</div>
+  <div id="timer">0:00</div>
+  <div id="count"></div>
+  <div id="bar">
+    <div class="side"><button class="pill" id="back">‹ Script</button><button class="pill" id="restart">↺ Top</button></div>
+    <button id="rec" aria-label="Record"><i></i></button>
+    <div class="side"><button class="pill" id="slower">−</button><button class="pill" id="faster">+</button></div>
+  </div>
+</section>
+
+<section id="result">
+  <video id="out" playsinline controls></video>
+  <div class="btns"><button class="ghost" id="again">Record again</button><button class="big" id="save">Save video</button></div>
+  <p id="saveHint" style="margin:0;color:#9aa4b2;font-size:13px;text-align:center"></p>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const S={get:k=>{try{return localStorage.getItem('prompter.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('prompter.'+k,v)}catch(e){}}};
+['fs','sp','ph','cd'].forEach(k=>{const v=S.get(k);if(v)$(k).value=v;const o=$(k+'O');const upd=()=>{o.textContent=$(k).value+(k==='ph'?'%':k==='cd'?'s':'');S.set(k,$(k).value)};$(k).oninput=upd;upd()});
+$('script').value=S.get('script')||'';$('script').oninput=()=>S.set('script',$('script').value);
+
+let stream,rec,chunks=[],playing=false,y=0,last=0,speed=35,startT=0,tick,blobUrl,blob,mime='';
+function applyLook(){
+  document.documentElement.style.setProperty('--fs',$('fs').value+'px');
+  document.documentElement.style.setProperty('--ph',$('ph').value+'%');
+  speed=+$('sp').value;
+}
+async function openCam(){
+  $('err').textContent='';
+  if(!$('script').value.trim()){$('err').textContent='Paste your script first.';return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1080},height:{ideal:1920},frameRate:{ideal:30}},audio:{echoCancellation:true,noiseSuppression:true}});
+  }catch(e){$('err').textContent='Camera or microphone was blocked. Allow both for this site in your browser settings, then try again.';return}
+  $('cam').srcObject=stream;applyLook();
+  $('txt').textContent=$('script').value;y=0;draw();
+  $('setup').style.display='none';$('studio').style.display='block';
+}
+function draw(){$('txt').style.transform=`translateY(${-y}px)`}
+function loop(t){
+  if(!playing){last=0;return}
+  if(last)y+= (t-last)/1000*speed*1.2;
+  last=t;const max=$('txt').scrollHeight-$('prompt').clientHeight*0.4;
+  if(y>max){y=max}
+  draw();requestAnimationFrame(loop);
+}
+function play(on){playing=on;$('hint').style.opacity=on?0:1;if(on){last=0;requestAnimationFrame(loop)}}
+$('prompt').onclick=()=>play(!playing);
+// drag to scroll
+let dragY=null,moved=false;
+$('prompt').addEventListener('touchstart',e=>{dragY=e.touches[0].clientY;moved=false},{passive:true});
+$('prompt').addEventListener('touchmove',e=>{const ny=e.touches[0].clientY;if(Math.abs(ny-dragY)>4)moved=true;y=Math.max(0,y-(ny-dragY));dragY=ny;draw()},{passive:true});
+$('prompt').addEventListener('touchend',e=>{if(moved)e.preventDefault()});
+$('prompt').addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();moved=false}},true);
+$('faster').onclick=()=>{speed=Math.min(160,speed+5);$('sp').value=speed;S.set('sp',speed)};
+$('slower').onclick=()=>{speed=Math.max(5,speed-5);$('sp').value=speed;S.set('sp',speed)};
+$('restart').onclick=()=>{y=0;draw()};
+$('back').onclick=()=>{if(rec&&rec.state==='recording')return;play(false);stopCam();$('studio').style.display='none';$('setup').style.display='flex'};
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function pickMime(){const c=['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'];for(const m of c){if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m}return ''}
+async function countdown(n){const c=$('count');c.style.display='grid';for(let i=n;i>0;i--){c.textContent=i;await new Promise(r=>setTimeout(r,1000))}c.style.display='none'}
+$('rec').onclick=async()=>{
+  if(rec&&rec.state==='recording'){rec.stop();return}
+  if(!window.MediaRecorder){alertBox('Recording is not supported in this browser. Use Safari on iPhone or Chrome on Android.');return}
+  const n=+$('cd').value;if(n)await countdown(n);
+  mime=pickMime();chunks=[];
+  try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8000000}:undefined)}catch(e){rec=new MediaRecorder(stream)}
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=finish;
+  rec.start(1000);$('rec').classList.add('on');startT=Date.now();$('timer').style.display='block';
+  tick=setInterval(()=>{const s=Math.floor((Date.now()-startT)/1000);$('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250);
+  play(true);
+};
+function alertBox(t){$('hint').textContent=t;$('hint').style.opacity=1}
+function finish(){
+  clearInterval(tick);$('timer').style.display='none';$('rec').classList.remove('on');play(false);
+  blob=new Blob(chunks,{type:(rec.mimeType||mime||'video/mp4').split(';')[0]});
+  if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(blob);
+  $('out').src=blobUrl;$('studio').style.display='none';$('result').style.display='flex';
+  $('saveHint').textContent='';
+}
+$('again').onclick=()=>{$('result').style.display='none';$('studio').style.display='block';y=0;draw()};
+$('save').onclick=async()=>{
+  const ext=blob.type.includes('webm')?'webm':'mp4';const name='prompter-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.'+ext;
+  const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});$('saveHint').textContent='Choose "Save Video" to put it in Photos.';return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=blobUrl;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  $('saveHint').textContent='If nothing downloaded, long-press the video above and save it.';
+};
+$('go').onclick=openCam;
+</script>
+</body></html>
