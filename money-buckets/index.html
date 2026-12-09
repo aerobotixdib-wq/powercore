@@ -388,6 +388,7 @@ header{align-items:center}
 .srow .tag.due{white-space:nowrap}
 .ac.card svg{width:24px;height:24px}
 .ctxt small.nb{color:var(--loan);font-weight:600}
+.ctxt small.goalm{color:var(--accent);font-weight:600;display:block}
 .tapr{cursor:pointer}
 input[type=date].txtin{min-height:46px}
 .instbar{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow)}
@@ -786,6 +787,7 @@ function renderAlloc(){
     r.querySelector('.nm span').textContent=b.name;
     let sm=inc.type==='extra'?'Now '+inr(b.planned-b.spent)+' left':(state.example?'':'Last cycle '+inr(b.planned));
     if(b.name==='Loan EMI'&&emiTotal())sm=(sm?sm+' · ':'')+'Your loans need '+inr(emiTotal());
+    if(isSav(b)&&goalsNeed())sm=(sm?sm+' · ':'')+'Your goals need '+inr(goalsNeed());
     r.querySelector('small').textContent=sm;
     const input=r.querySelector('input');input.id='alloc'+i;input.setAttribute('aria-label',b.name+' amount');
     if(inc.alloc[b.name])input.value=inc.alloc[b.name].toLocaleString('en-IN');
@@ -911,6 +913,7 @@ function openForm(cfg){
         i.onblur=()=>{i.value=i.value.trim()===''?'':toNum(i.value).toLocaleString('en-IN')};
       }else if(f.type==='rate'){i.inputMode='decimal';i.placeholder='e.g. 9.5';if(f.value!=null)i.value=f.value}
       else if(f.type==='date'){i.type='date';i.value=f.value||today();i.max=today()}
+      else if(f.type==='month'){i.type='month';i.value=f.value||'';i.min=today().slice(0,7)}
       else{i.maxLength=40;i.placeholder=f.ph||'';i.value=f.value||''}
       w.append(i);
     }
@@ -961,6 +964,7 @@ function renderSavings(){
   const r=mk('div','row num');r.append(mk('span',null,'Free in Savings '+inr(free)),mk('span',null,'In goals '+inr(inGoals)));
   hero.append(r);B.append(hero);
   B.append(mk('p','hint','Money moved into a goal is saving, not spending. RD, SIP or FD money can sit in a goal too.'));
+  {const need=goalsNeed();if(need)B.append(mk('p','hint num','Your dated goals need '+inr(need)+' a month. Put at least this much into Savings on salary day.'))}
   const sh=mk('div','sechead');sh.append(mk('h4',null,'Goal pockets'),act('+ New goal',newGoal,'pill-btn'));B.append(sh);
   if(!state.goals.length){
     const e=mk('div','card empty');
@@ -974,7 +978,8 @@ function renderSavings(){
     const ic=mk('span','ic');ic.innerHTML=svg(goalIcon(g.name));ring.append(ic);top.append(ring);
     const t=mk('div','ctxt');
     t.append(mk('b',null,g.name),mk('span','amt num',inr(g.saved)),
-      mk('small','num',g.target?(g.saved>=g.target?'Target of '+inr(g.target)+' reached':'of '+inr(g.target)+' · '+pct+'%'):'No target · keeps growing'));
+      mk('small','num',g.target?(g.saved>=g.target?'Target of '+inr(g.target)+' reached':'of '+inr(g.target)+' · '+pct+'%'+(g.by?' · by '+monLabel(g.by):'')):'No target · add any amount, any time'));
+    {const p=goalPlan(g);if(p&&g.saved<g.target)t.append(mk('small','num goalm',p.left?(p.left===p.share?'Put '+inr(p.share)+' a month to reach it on time':'This month: put '+inr(p.left)+' more · '+inr(p.share)+' a month to reach it on time'):'This month done ✓'+(p.next?' · next month '+inr(p.next):'')))}
     top.append(t);if(g.kept)top.append(mk('span','tag',g.kept));c.append(top);
     const a=mk('div','cacts');a.append(act('Add money',()=>addToGoal(g)),act('Use money',()=>useGoal(g)),act('Edit',()=>editGoal(g),'ghost'));
     c.append(a);B.append(c);
@@ -983,20 +988,32 @@ function renderSavings(){
 function goalFields(g){return[
   {id:'name',type:'text',label:'Goal name',value:g?g.name:'',ph:'e.g. School fees, Car service, Wedding'},
   {id:'target',type:'money',label:'Target amount',opt:true,value:g?g.target:null},
+  {id:'by',type:'month',label:'Needed by (month)',opt:true,value:g?g.by:''},
   {id:'kept',type:'chips',label:'Where is this money kept?',opt:true,options:KEPT,value:g?g.kept:''}]}
 function newGoal(){openForm({title:'New goal',ok:'Create goal',
   fields:[...goalFields(),{id:'start',type:'money',label:'Already saved before using this app',opt:true}],
   onSubmit:v=>{if(!v.name)return 'Give the goal a name.';
-    state.goals.push({id:'g'+Date.now(),name:v.name,target:v.target||null,kept:v.kept||'',saved:v.start||0});done('Goal created')}})}
+    if(v.by&&!v.target)return 'Add a target amount too, so the app can work out the monthly amount.';
+    const g={id:'g'+Date.now(),name:v.name,target:v.target||null,by:v.by||'',kept:v.kept||'',saved:v.start||0};state.goals.push(g);
+    const m=goalPlan(g);done(m&&m.share?'Goal created · put '+inr(m.share)+' a month':'Goal created')}})}
+function monthsLeft(by){const [y,m]=by.split('-').map(Number),n=new Date();return Math.max(1,(y-n.getFullYear())*12+(m-1-n.getMonth())+1)}
+const curYM=()=>today().slice(0,7);
+const addedNow=g=>(g.log&&g.log[curYM()])||0;
+function goalPlan(g){if(!g.by||!g.target)return null;const ml=monthsLeft(g.by),a=addedNow(g),base=g.saved-a;
+  const share=Math.max(0,Math.ceil((g.target-base)/ml/10)*10),left=Math.max(0,share-a);
+  const next=ml>1?Math.max(0,Math.ceil((g.target-g.saved)/(ml-1)/10)*10):0;return{share,left,next,ml}}
+function goalMonthly(g){const p=goalPlan(g);return p?p.left:0}
+function monLabel(by){const [y,m]=by.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})}
+const goalsNeed=()=>state.goals.reduce((a,g)=>a+goalMonthly(g),0);
 function editGoal(g){openForm({title:'Edit goal',ok:'Save',fields:goalFields(g),
-  onSubmit:v=>{if(!v.name)return 'Give the goal a name.';g.name=v.name;g.target=v.target||null;g.kept=v.kept||'';done('Goal updated')},
+  onSubmit:v=>{if(!v.name)return 'Give the goal a name.';if(v.by&&!v.target)return 'Add a target amount too, so the app can work out the monthly amount.';g.name=v.name;g.target=v.target||null;g.by=v.by||'';g.kept=v.kept||'';done('Goal updated')},
   delLabel:'Remove this goal',
   onDelete:()=>{if(g.saved>0)return 'Use or move the money in this goal first.';state.goals=state.goals.filter(x=>x!==g);done('Goal removed')}})}
-function addToGoal(g){const free=freeSav();openForm({title:'Add to '+g.name,sub:'Free in Savings: '+inr(free),ok:'Add money',
-  fields:[{id:'amt',type:'money',label:'Amount'}],
+function addToGoal(g){const free=freeSav(),m=goalMonthly(g);openForm({title:'Add to '+g.name,sub:'Free in Savings: '+inr(free)+(m?' · this goal needs '+inr(m)+' a month':''),ok:'Add money',
+  fields:[{id:'amt',type:'money',label:'Amount',value:m||null}],
   onSubmit:v=>{if(!v.amt)return 'Type an amount.';
     if(v.amt>free)return 'Only '+inr(free)+' is free in Savings. Put more into Savings when you add income.';
-    savBucket().spent+=v.amt;g.saved+=v.amt;done(inr(v.amt)+' added to '+g.name)}})}
+    savBucket().spent+=v.amt;g.saved+=v.amt;g.log=g.log||{};g.log[curYM()]=(g.log[curYM()]||0)+v.amt;done(inr(v.amt)+' added to '+g.name)}})}
 function useGoal(g){openForm({title:'Use money from '+g.name,sub:'In this goal: '+inr(g.saved),ok:'Done',
   fields:[{id:'amt',type:'money',label:'Amount'},
     {id:'how',type:'chips',label:'What happened?',options:[{v:'spent',t:'Spent it for this goal'},{v:'back',t:'Move back to Savings'}],value:'spent'}],
@@ -1375,7 +1392,7 @@ function editTxn(t){
     onDelete:()=>{txApply(t,-1);state.txns=state.txns.filter(x=>x!==t);done('Payment deleted')}});
 }
 /* ===== Language: English (default) or Assamese ===== */
-const AS_EXACT={'First month? Just track':'প্ৰথম মাহ? কেৱল হিচাপ ৰাখক','No limits. Spend as you normally do and pick a bucket for each payment. Next month the app suggests a plan from what you actually spent.':'কোনো limit নাই। সদায় যেনেকৈ খৰচ কৰে তেনেকৈয়ে কৰক, প্ৰতিটো payment ৰ বাবে এটা bucket বাছক। পিছৰ মাহত আপোনাৰ সঁচা খৰচ চাই app টোৱে এটা plan দিব।','No limit':'Limit নাই','Spent this cycle':'এই cycle ত খৰচ','No limit this cycle · just tracking':'এই cycle ত limit নাই · কেৱল হিচাপ','Rename or remove this bucket':'Bucket টোৰ নাম সলনি কৰক বা আঁতৰাওক','Edit bucket':'Bucket সলনি কৰক','Bucket name':'Bucket ৰ নাম','Remove bucket':'Bucket আঁতৰাওক','Bucket renamed':'Bucket ৰ নাম সলনি হ’ল','Bucket removed':'Bucket আঁতৰোৱা হ’ল','Tracking month started. No limits, just pick a bucket when you pay':'হিচাপৰ মাহ আৰম্ভ হ’ল। Limit নাই, pay কৰোঁতে কেৱল bucket বাছক','This bucket has spending in this cycle. You can remove it after your next New Income.':'এই cycle ত এই bucket ৰ পৰা খৰচ হৈছে। পিছৰ New Income ৰ পিছত আঁতৰাব পাৰিব।',
+const AS_EXACT={'Needed by (month)':'কেতিয়ালৈ লাগিব (মাহ)','Add a target amount too, so the app can work out the monthly amount.':'Target amount ও দিয়ক, তেতিয়াহে app টোৱে মাহে কিমান লাগিব হিচাপ কৰিব পাৰিব।','No target · add any amount, any time':'Target নাই · যিকোনো সময়ত যিমান মন যায় দিয়ক','First month? Just track':'প্ৰথম মাহ? কেৱল হিচাপ ৰাখক','No limits. Spend as you normally do and pick a bucket for each payment. Next month the app suggests a plan from what you actually spent.':'কোনো limit নাই। সদায় যেনেকৈ খৰচ কৰে তেনেকৈয়ে কৰক, প্ৰতিটো payment ৰ বাবে এটা bucket বাছক। পিছৰ মাহত আপোনাৰ সঁচা খৰচ চাই app টোৱে এটা plan দিব।','No limit':'Limit নাই','Spent this cycle':'এই cycle ত খৰচ','No limit this cycle · just tracking':'এই cycle ত limit নাই · কেৱল হিচাপ','Rename or remove this bucket':'Bucket টোৰ নাম সলনি কৰক বা আঁতৰাওক','Edit bucket':'Bucket সলনি কৰক','Bucket name':'Bucket ৰ নাম','Remove bucket':'Bucket আঁতৰাওক','Bucket renamed':'Bucket ৰ নাম সলনি হ’ল','Bucket removed':'Bucket আঁতৰোৱা হ’ল','Tracking month started. No limits, just pick a bucket when you pay':'হিচাপৰ মাহ আৰম্ভ হ’ল। Limit নাই, pay কৰোঁতে কেৱল bucket বাছক','This bucket has spending in this cycle. You can remove it after your next New Income.':'এই cycle ত এই bucket ৰ পৰা খৰচ হৈছে। পিছৰ New Income ৰ পিছত আঁতৰাব পাৰিব।',
 'Your Buckets':'আপোনাৰ Buckets','# active':'# টা active','Move money':'টকা Move কৰক','Left this cycle':'এই cycle ত বাকী',
 'left of #':'# ৰ ভিতৰত বাকী','#% available':'#% বাকী আছে','# spent':'# খৰচ হ’ল','Cash in hand':'হাতত থকা Cash','Cash in hand:':'হাতত থকা Cash:',
 'See analysis':'Analysis চাওক','Day # of cycle':'Cycle ৰ # নং দিন','# left':'# বাকী','#% used':'#% খৰচ হ’ল','Not planned':'Plan কৰা নাই',
@@ -1424,6 +1441,7 @@ const AS_EXACT={'First month? Just track':'প্ৰথম মাহ? কেৱ�
 'Income minus spending. Left-over money moves to Savings when a new cycle starts.':'Income ৰ পৰা খৰচ বাদ দি। নতুন cycle আৰম্ভ হ’লে বাকী টকা Savings লৈ যায়।'
 };
 const AS_RE=[
+[/^Put (₹[\d,]+) a month to reach it on time$/,'সময়মতে পাবলৈ মাহে $1 দিয়ক'],[/^This month: put (₹[\d,]+) more · (₹[\d,]+) a month to reach it on time$/,'এই মাহত আৰু $1 দিয়ক · সময়মতে পাবলৈ মাহে $2'],[/^This month done ✓ · next month (₹[\d,]+)$/,'এই মাহৰ ভাগ হ’ল ✓ · পিছৰ মাহত $1'],[/^This month done ✓$/,'এই মাহৰ ভাগ হ’ল ✓'],[/^Goal created · put (₹[\d,]+) a month$/,'Goal বনোৱা হ’ল · মাহে $1 দিয়ক'],[/^Your goals need (₹[\d,]+)$/,'Goal বোৰৰ বাবে $1 লাগে'],[/^Your dated goals need (₹[\d,]+) a month\. Put at least this much into Savings on salary day\.$/,'আপোনাৰ goal বোৰৰ বাবে মাহে $1 লাগে। Salary ৰ দিনা Savings ত অন্ততঃ ইমান দিয়ক।'],
 [/^(₹[\d,]+) spent$/,'$1 খৰচ'],[/^(₹[\d,]+) spent so far$/,'এতিয়ালৈ $1 খৰচ'],[/^(.+) spent after this$/,'ইয়াৰ পিছত $1 ত খৰচ'],[/^Day (\d+) of cycle · just tracking$/,'Cycle ৰ $1 দিন · কেৱল হিচাপ'],
 [/^Namaste, (.+?) 👋$/,'নমস্কাৰ, $1 👋'],[/^Cycle started (.+)$/,'$1 ৰ পৰা cycle আৰম্ভ'],[/^(₹[\d,]+) taken from (.+)$/,'$2 ৰ পৰা $1 কটা হ’ল'],
 [/^New cycle started\. (₹[\d,]+) moved to Savings$/,'নতুন cycle আৰম্ভ হ’ল। $1 Savings লৈ গ’ল'],[/^(₹[\d,]+) moved to (.+)$/,'$1 $2 লৈ গ’ল'],
