@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Power Core VR · phone as VR glasses</title>
+<style>
+  :root{ --glass:rgba(26,28,34,.62); --line:rgba(255,255,255,.14); --hi:#5fe8ff; --txt:#fff; --dim:rgba(255,255,255,.62); }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; background:#000; overflow:hidden; color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif; user-select:none; -webkit-user-select:none; touch-action:none; }
+  #cam{ position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+  #cam.mirror{ transform:scaleX(-1); }
+  #space{ position:fixed; inset:0; z-index:1; }
+  #fx{ position:fixed; inset:0; width:100%; height:100%; z-index:5; pointer-events:none; }
+
+  /* ---------- windows ---------- */
+  .win{ position:absolute; left:0; top:0; transform-origin:0 0; border-radius:22px; background:var(--glass);
+    -webkit-backdrop-filter:blur(16px) saturate(1.4); backdrop-filter:blur(16px) saturate(1.4);
+    border:1px solid var(--line); box-shadow:0 12px 40px rgba(0,0,0,.35); overflow:hidden; transition:box-shadow .15s, border-color .15s; }
+  .win.grab{ border-color:rgba(95,232,255,.8); box-shadow:0 0 0 2px rgba(95,232,255,.35),0 18px 50px rgba(0,0,0,.45); }
+  .win.pop{ animation:pop .28s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes pop{ from{ opacity:0; filter:blur(6px); } to{ opacity:1; filter:none; } }
+  .bar{ display:flex; align-items:center; justify-content:space-between; padding:9px 10px 4px 14px; }
+  .bar .title{ font-size:12px; font-weight:600; letter-spacing:.3px; color:var(--dim); }
+  .wbtns{ display:flex; gap:6px; }
+  .wbtns button{ width:26px; height:26px; padding:0; font-size:16px; line-height:26px; }
+  .body{ padding:6px 14px 14px; }
+  button{ font:inherit; color:#fff; background:rgba(255,255,255,.13); border:0; border-radius:999px; padding:7px 11px; font-size:12px;
+    transition:transform .12s, background .12s; cursor:pointer; }
+  button.hov{ background:rgba(95,232,255,.45); transform:scale(1.1); }
+  button.on{ background:rgba(95,232,255,.75); color:#001820; }
+  button.press{ animation:press .3s; }
+  @keyframes press{ 0%{ background:#5fe8ff; transform:scale(.9);} 100%{} }
+  .row{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .muted{ color:var(--dim); font-size:11px; }
+
+  /* clock */
+  .clock-t{ font-size:40px; font-weight:600; letter-spacing:-1px; }
+  .clock-d{ color:var(--dim); font-size:13px; margin-top:2px; }
+  /* weather */
+  .wx-top{ display:flex; align-items:center; gap:12px; }
+  .wx-temp{ font-size:38px; font-weight:600; }
+  .wx-ic{ font-size:34px; }
+  .wx-hours{ display:flex; justify-content:space-between; margin-top:10px; font-size:11px; text-align:center; color:var(--dim); }
+  .wx-hours b{ display:block; color:#fff; font-size:15px; margin:3px 0; font-weight:500; }
+  /* youtube */
+  .yt-frame{ position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
+  .yt-frame iframe, .yt-frame > div{ position:absolute; inset:0; width:100%; height:100%; border:0; pointer-events:none; }
+  .yt-title{ font-size:12px; margin-top:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .yt-prog{ height:4px; border-radius:2px; background:rgba(255,255,255,.18); margin-top:6px; overflow:hidden; }
+  .yt-prog i{ display:block; height:100%; width:0; background:#ff3b3b; }
+  .ctrls{ display:flex; justify-content:space-between; gap:4px; margin-top:8px; }
+  .ctrls button{ flex:1; padding:8px 0; font-size:14px; }
+  /* stocks */
+  .stk-head{ display:flex; align-items:baseline; justify-content:space-between; }
+  .stk-name{ font-size:15px; font-weight:600; }
+  .stk-px{ font-size:20px; font-weight:600; }
+  .stk-ch{ font-size:12px; }
+  .up{ color:#34d27b; } .dn{ color:#ff5a5a; }
+  canvas.chart{ width:100%; height:150px; display:block; margin-top:6px; border-radius:10px; background:rgba(0,0,0,.25); }
+  .row.tight button{ padding:5px 8px; font-size:11px; }
+  /* calculator */
+  .calc-disp{ text-align:right; font-size:30px; font-weight:500; padding:4px 4px 8px; min-height:44px; white-space:nowrap; overflow:hidden; }
+  .calc-expr{ text-align:right; font-size:12px; color:var(--dim); min-height:16px; padding:0 4px; white-space:nowrap; overflow:hidden; }
+  .calc-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .calc-grid button{ font-size:18px; padding:10px 0; border-radius:14px; }
+  .calc-grid .op{ background:rgba(255,159,10,.75); }
+  .calc-grid .zero{ grid-column:span 2; }
+  /* stopwatch */
+  .sw-t{ font-size:38px; font-weight:500; font-variant-numeric:tabular-nums; text-align:center; }
+  .sw-laps{ max-height:72px; overflow:hidden; font-size:12px; color:var(--dim); margin-top:6px; font-variant-numeric:tabular-nums; }
+  /* help */
+  .help li{ font-size:12px; margin:5px 0; line-height:1.35; }
+  .help b{ color:var(--hi); font-weight:600; }
+  .help ul{ padding-left:16px; margin:2px 0; }
+
+  /* ---------- radial menu ---------- */
+  #radial{ position:fixed; z-index:4; width:0; height:0; }
+  #radial button{ position:absolute; width:52px; height:52px; margin:-26px 0 0 -26px; padding:0; font-size:22px; border-radius:50%;
+    box-shadow:0 6px 18px rgba(0,0,0,.35); border:2px solid rgba(255,255,255,.25); animation:rin .3s cubic-bezier(.2,.9,.3,1.3) both; }
+  #radial button.hov{ transform:scale(1.22); border-color:#fff; }
+  #radial .lbl{ position:absolute; transform:translate(-50%,0); top:44px; font-size:13px; font-weight:600; white-space:nowrap;
+    text-shadow:0 1px 4px #000; pointer-events:none; }
+  @keyframes rin{ from{ transform:scale(.2); opacity:0; } }
+
+  /* ---------- draw palette ---------- */
+  #drawbar{ position:fixed; z-index:4; left:8px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:10px; align-items:center;
+    padding:12px 8px; border-radius:26px; background:var(--glass); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border:1px solid var(--line); }
+  #drawbar .sw{ width:40px; height:40px; padding:0; border-radius:50%; border:3px solid transparent; }
+  #drawbar .sw.on{ border-color:#fff; }
+  #drawbar .tx{ font-size:11px; padding:8px 6px; width:48px; }
+  #drawhint{ position:fixed; z-index:4; left:72px; top:50%; transform:translateY(-50%) rotate(180deg); writing-mode:vertical-rl; font-size:11px; color:var(--dim); text-shadow:0 1px 3px #000; pointer-events:none; }
+
+  /* ---------- toolbar / toast / intro ---------- */
+  #toolbar{ position:fixed; z-index:6; right:10px; top:calc(env(safe-area-inset-top) + 10px); display:flex; gap:6px; }
+  #toolbar button{ width:38px; height:38px; padding:0; font-size:17px; background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.18); }
+  #toolbar button.on{ background:rgba(95,232,255,.75); }
+  body.clean #toolbar{ display:none; }
+  #toast{ position:fixed; z-index:7; left:50%; bottom:calc(env(safe-area-inset-bottom) + 26px); transform:translateX(-50%); padding:9px 16px; border-radius:999px;
+    background:rgba(20,22,28,.78); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid var(--line); font-size:13px;
+    opacity:0; transition:opacity .25s; pointer-events:none; white-space:nowrap; }
+  #toast.show{ opacity:1; }
+  #intro{ position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:28px; text-align:center;
+    background:radial-gradient(circle at 50% 35%, #0b2a33 0%, #000 70%); }
+  #intro h1{ margin:0; font-size:28px; letter-spacing:4px; color:var(--hi); font-weight:700; }
+  #intro p{ margin:0; color:var(--dim); font-size:14px; line-height:1.5; max-width:340px; }
+  #go{ font-size:16px; padding:14px 34px; background:var(--hi); color:#001820; font-weight:700; letter-spacing:1px; }
+  #go:disabled{ opacity:.5; }
+  #msg{ color:#ffb347; font-size:13px; min-height:18px; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<div id="space"></div>
+<div id="radial" hidden></div>
+<div id="drawbar" hidden></div>
+<div id="drawhint" hidden>Pinch and move to draw</div>
+<canvas id="fx"></canvas>
+<div id="toolbar">
+  <button data-act="tb:flip" title="Switch camera">🔄</button>
+  <button data-act="tb:anchor" id="bAnchor" class="on" title="Keep windows fixed in the room">⚓</button>
+  <button data-act="tb:center" title="Bring windows back in front">🎯</button>
+  <button data-act="tb:menu" title="Open app menu">✋</button>
+  <button data-act="tb:hide" title="Hide buttons for recording">🎬</button>
+</div>
+<div id="toast"></div>
+<div id="intro">
+  <h1>POWER CORE VR</h1>
+  <p>Turn your phone into VR glasses. Hold the phone in front of you with the back camera facing the room, then use your hand in front of the camera.</p>
+  <p><b style="color:#fff">Pinch</b> to click and drag · <b style="color:#fff">Open palm</b> for the app menu · <b style="color:#fff">Two-hand pinch</b> to resize</p>
+  <button id="go" disabled>LOADING…</button>
+  <div id="msg"></div>
+</div>
+
+<script type="module">
+import { HandLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+const $ = s => document.querySelector(s);
+const video = $('#cam'), space = $('#space'), fx = $('#fx'), ctx = fx.getContext('2d');
+let W = innerWidth, H = innerHeight, DPR = Math.min(2, devicePixelRatio || 1);
+function resize(){ W = innerWidth; H = innerHeight; fx.width = W*DPR; fx.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize', resize); resize();
+
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let toastT = 0;
+function toast(t, ms=1800){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('show'), ms); }
+function pressFx(el){ el.classList.remove('press'); void el.offsetWidth; el.classList.add('press'); }
+
+// =====================================================================
+// Space anchoring: phone rotation (gyro) shifts windows so they stay put in the room
+// =====================================================================
+const view = { offX:0, offY:0, anchor:true };
+const PPD = () => H / 62;                         // screen pixels per degree of phone rotation
+function onMotion(e){
+  if(!view.anchor || !e.rotationRate) return;
+  const dt = Math.min(0.1, (e.interval || 16) > 1 ? (e.interval||16)/1000 : (e.interval||0.016));
+  const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  const rb = e.rotationRate.beta || 0, rg = e.rotationRate.gamma || 0;
+  let yaw, pitch;
+  if(a === 90){ yaw = rb; pitch = -rg; } else if(a === -90 || a === 270){ yaw = -rb; pitch = rg; } else { yaw = rg; pitch = rb; }
+  view.offX += yaw * dt * PPD();
+  view.offY += pitch * dt * PPD();
+}
+async function enableMotion(){
+  try{ if(typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission){ await DeviceMotionEvent.requestPermission(); } }catch(e){}
+  addEventListener('devicemotion', onMotion);
+}
+
+// =====================================================================
+// Windows
+// =====================================================================
+const wins = [];      // {app, el, x, y, s}
+const APPS = {};
+function makeWin(app, x, y, s){
+  const def = APPS[app]; if(!def) return null;
+  const old = wins.find(w => w.app === app);
+  if(old){ old.x = W/2 - old.el.offsetWidth*old.s/2 - view.offX; old.y = H*0.3 - view.offY; old.el.classList.remove('pop'); void old.el.offsetWidth; old.el.classList.add('pop'); saveLayout(); return old; }
+  const el = document.createElement('div');
+  el.className = 'win pop'; el.dataset.app = app; el.style.width = def.w + 'px';
+  el.innerHTML = `<div class="bar"><span class="title">${def.title}</span><span class="wbtns">
+      <button data-act="w:smaller">−</button><button data-act="w:bigger">+</button><button data-act="w:close">×</button></span></div>
+      <div class="body">${def.html()}</div>`;
+  space.appendChild(el);
+  const w = { app, el, s: s ?? 1, x: 0, y: 0 };
+  w.x = x ?? (W/2 - def.w*w.s/2 - view.offX);
+  w.y = y ?? (H*0.28 - view.offY);
+  wins.push(w);
+  def.init && def.init(w);
+  saveLayout();
+  return w;
+}
+function closeWin(w){
+  const i = wins.indexOf(w); if(i < 0) return;
+  APPS[w.app].destroy && APPS[w.app].destroy(w);
+  w.el.remove(); wins.splice(i, 1); saveLayout();
+}
+function placeWins(){
+  for(const w of wins){ w.el.style.transform = `translate3d(${(w.x + view.offX).toFixed(1)}px,${(w.y + view.offY).toFixed(1)}px,0) scale(${w.s.toFixed(3)})`; }
+}
+function bringToFront(w){ space.appendChild(w.el); const i = wins.indexOf(w); wins.splice(i,1); wins.push(w); }
+function saveLayout(){ store.set('pcvr-layout', wins.map(w => ({app:w.app, x:Math.round(w.x), y:Math.round(w.y), s:+w.s.toFixed(3)}))); }
+const winOf = el => wins.find(w => w.el === el);
+
+// ---------------- Clock ----------------
+APPS.clock = { title:'Clock', w:210,
+  html: () => `<div class="clock-t">--:--</div><div class="clock-d"></div>`,
+  init(w){ w.t = w.el.querySelector('.clock-t'); w.d = w.el.querySelector('.clock-d'); this.tick(w); },
+  tick(w){ const n = new Date();
+    w.t.textContent = n.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    w.d.textContent = n.toLocaleDateString([], {weekday:'long', day:'numeric', month:'short'}); }
+};
+
+// ---------------- Weather (open-meteo, no key) ----------------
+const WX = {0:['☀️','Clear'],1:['🌤️','Mostly clear'],2:['⛅','Partly cloudy'],3:['☁️','Cloudy'],45:['🌫️','Fog'],48:['🌫️','Fog'],
+  51:['🌦️','Drizzle'],53:['🌦️','Drizzle'],55:['🌧️','Drizzle'],61:['🌧️','Rain'],63:['🌧️','Rain'],65:['🌧️','Heavy rain'],
+  71:['🌨️','Snow'],73:['🌨️','Snow'],75:['❄️','Snow'],80:['🌦️','Showers'],81:['🌧️','Showers'],82:['⛈️','Heavy showers'],95:['⛈️','Thunderstorm'],96:['⛈️','Thunderstorm'],99:['⛈️','Thunderstorm']};
+const wxOf = c => WX[c] || ['🌡️','—'];
+APPS.weather = { title:'Weather', w:250,
+  html: () => `<div class="wx-top"><div class="wx-ic">⏳</div><div><div class="wx-temp">--°</div><div class="muted wx-desc">Loading…</div></div></div>
+    <div class="wx-hours"></div><div class="row"><span class="muted wx-place" style="flex:1;align-self:center"></span><button data-act="wx:refresh">↻ Refresh</button></div>`,
+  init(w){ this.load(w); },
+  async load(w){
+    const q = s => w.el.querySelector(s);
+    q('.wx-desc').textContent = 'Loading…';
+    const pos = await new Promise(res => {
+      if(!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition(p => res({lat:p.coords.latitude, lon:p.coords.longitude, name:'Your location'}), () => res(null), {timeout:6000, maximumAge:600000});
+    }) || {lat:27.4728, lon:94.9120, name:'Dibrugarh'};
+    try{
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=temperature_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2`);
+      const d = await r.json();
+      const [ic, txt] = wxOf(d.current.weather_code);
+      q('.wx-ic').textContent = ic; q('.wx-temp').textContent = Math.round(d.current.temperature_2m) + '°';
+      q('.wx-desc').textContent = `${txt} · H ${Math.round(d.daily.temperature_2m_max[0])}° L ${Math.round(d.daily.temperature_2m_min[0])}°`;
+      const nowIso = d.current.time.slice(0,13); let i0 = d.hourly.time.findIndex(t => t.slice(0,13) === nowIso); if(i0 < 0) i0 = 0;
+      let h = '';
+      for(let k = 1; k <= 6; k++){ const i = i0 + k; if(!d.hourly.time[i]) break;
+        h += `<div>${d.hourly.time[i].slice(11,13)}h<b>${wxOf(d.hourly.weather_code[i])[0]}</b>${Math.round(d.hourly.temperature_2m[i])}°</div>`; }
+      q('.wx-hours').innerHTML = h; q('.wx-place').textContent = pos.name;
+    }catch(e){ q('.wx-desc').textContent = 'No internet for weather'; q('.wx-ic').textContent = '⚠️'; }
+  }
+};
+
+// ---------------- YouTube (real player, controlled by gestures) ----------------
+const YT_LIST = [ {id:'aqz-KE-bpKQ', t:'Big Buck Bunny 60fps 4K'}, {id:'eRsGyueVLvQ', t:'Sintel'}, {id:'R6MlUcmOul8', t:'Tears of Steel'} ];
+let ytApi = null;
+function loadYT(){
+  if(ytApi) return ytApi;
+  ytApi = new Promise(res => { window.onYouTubeIframeAPIReady = () => res(window.YT);
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); });
+  return ytApi;
+}
+APPS.youtube = { title:'YouTube', w:330,
+  html: () => `<div class="yt-frame"><div class="yt-slot"></div></div>
+    <div class="yt-title">Loading…</div><div class="yt-prog"><i></i></div>
+    <div class="ctrls"><button data-act="yt:prev">⏮</button><button data-act="yt:back">⏪</button><button data-act="yt:play">⏯</button>
+    <button data-act="yt:fwd">⏩</button><button data-act="yt:next">⏭</button></div>
+    <div class="ctrls"><button data-act="yt:mute">🔇</button><button data-act="yt:voldn">🔉</button><button data-act="yt:volup">🔊</button><button data-act="yt:link">🔗</button></div>`,
+  async init(w){
+    w.idx = 0; w.vol = 70;
+    const YT = await loadYT(); if(!w.el.isConnected) return;
+    w.player = new YT.Player(w.el.querySelector('.yt-slot'), {
+      videoId: YT_LIST[0].id,
+      playerVars:{ playsinline:1, autoplay:1, mute:1, controls:0, rel:0, modestbranding:1, iv_load_policy:3 },
+      events:{
+        onReady: e => { w.ready = true; e.target.setVolume(w.vol); e.target.playVideo(); this.setTitle(w); },
+        onStateChange: () => this.setTitle(w),
+        onError: () => { toast('This video cannot play here — next one'); this.go(w, 1); }
+      }
+    });
+  },
+  setTitle(w){ try{ const d = w.player.getVideoData(); w.el.querySelector('.yt-title').textContent = (d && d.title) || YT_LIST[w.idx].t; }catch(e){} },
+  go(w, step){ w.idx = (w.idx + step + YT_LIST.length) % YT_LIST.length; w.player.loadVideoById(YT_LIST[w.idx].id); },
+  tick(w){ if(!w.ready) return; try{ const d = w.player.getDuration(), c = w.player.getCurrentTime();
+    w.el.querySelector('.yt-prog i').style.width = (d ? c/d*100 : 0) + '%'; }catch(e){} },
+  act(w, a){
+    if(!w.ready){ toast('Player still loading'); return; }
+    const p = w.player;
+    if(a === 'play'){ p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo(); }
+    else if(a === 'back') p.seekTo(Math.max(0, p.getCurrentTime() - 10), true);
+    else if(a === 'fwd') p.seekTo(p.getCurrentTime() + 10, true);
+    else if(a === 'next') this.go(w, 1);
+    else if(a === 'prev') this.go(w, -1);
+    else if(a === 'mute'){ if(p.isMuted()){ p.unMute(); p.setVolume(w.vol); toast('Sound on 🔊'); } else { p.mute(); toast('Muted'); } }
+    else if(a === 'volup'){ w.vol = Math.min(100, w.vol + 15); p.unMute(); p.setVolume(w.vol); toast('Volume ' + w.vol); }
+    else if(a === 'voldn'){ w.vol = Math.max(0, w.vol - 15); p.setVolume(w.vol); toast('Volume ' + w.vol); }
+    else if(a === 'link'){
+      const u = prompt('Paste a YouTube link'); if(!u) return;
+      const m = u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || u.match(/^([\w-]{11})$/);
+      if(!m){ toast('That is not a YouTube link'); return; }
+      YT_LIST.push({id:m[1], t:'Your video'}); w.idx = YT_LIST.length - 1; p.loadVideoById(m[1]);
+    }
+  },
+  destroy(w){ try{ w.player && w.player.destroy(); }catch(e){} }
+};
+
+// ---------------- Stocks (demo data, not live prices) ----------------
+const TICKERS = { 'NIFTY 50':24500, 'BANK NIFTY':52000, 'RELIANCE':1280, 'TCS':3900, 'HDFC BANK':1750 };
+const TF = { '1D':78, '1W':120, '1M':90, '1Y':250 };
+function rng(seed){ let a = 0; for(const ch of seed) a = (a*31 + ch.charCodeAt(0)) | 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+APPS.stocks = { title:'Markets · demo data', w:340,
+  html: () => `<div class="stk-head"><span class="stk-name"></span><span><span class="stk-px"></span> <span class="stk-ch"></span></span></div>
+    <canvas class="chart"></canvas>
+    <div class="row tight">${['1D','1W','1M','1Y'].map(t => `<button data-act="stk:tf:${t}">${t}</button>`).join('')}</div>
+    <div class="row tight">${Object.keys(TICKERS).map(t => `<button data-act="stk:t:${t}">${t}</button>`).join('')}</div>
+    <div class="muted" style="margin-top:6px">Sample prices for the demo, not live market data.</div>`,
+  init(w){ w.tk = 'NIFTY 50'; w.tf = '1D'; w.hover = null; w.cv = w.el.querySelector('canvas'); this.gen(w); },
+  gen(w){
+    const r = rng(w.tk + w.tf), n = TF[w.tf]; let p = TICKERS[w.tk]; const vol = {'1D':.0016,'1W':.004,'1M':.008,'1Y':.014}[w.tf];
+    w.data = []; for(let i = 0; i < n; i++){ p *= 1 + (r() - .5) * 2 * vol + (r() - .5) * vol * .3; w.data.push(p); }
+    w.el.querySelectorAll('[data-act^="stk:"]').forEach(b => b.classList.toggle('on', b.dataset.act === 'stk:tf:'+w.tf || b.dataset.act === 'stk:t:'+w.tk));
+    this.draw(w);
+  },
+  draw(w){
+    const c = w.cv, cw = c.clientWidth || 310, ch = c.clientHeight || 150; if(c.width !== cw*2){ c.width = cw*2; c.height = ch*2; }
+    const g = c.getContext('2d'); g.setTransform(2,0,0,2,0,0); g.clearRect(0,0,cw,ch);
+    const d = w.data, mn = Math.min(...d), mx = Math.max(...d), pad = 10;
+    const X = i => pad + i/(d.length-1)*(cw-2*pad), Y = v => pad + (1-(v-mn)/(mx-mn||1))*(ch-2*pad);
+    const upTrend = d[d.length-1] >= d[0], col = upTrend ? '#34d27b' : '#ff5a5a';
+    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
+    for(let k = 1; k < 4; k++){ g.beginPath(); g.moveTo(0, ch*k/4); g.lineTo(cw, ch*k/4); g.stroke(); }
+    const grad = g.createLinearGradient(0,0,0,ch); grad.addColorStop(0, upTrend ? 'rgba(52,210,123,.35)' : 'rgba(255,90,90,.35)'); grad.addColorStop(1,'rgba(0,0,0,0)');
+    g.beginPath(); g.moveTo(X(0), Y(d[0])); d.forEach((v,i) => g.lineTo(X(i), Y(v))); g.lineTo(X(d.length-1), ch); g.lineTo(X(0), ch); g.closePath(); g.fillStyle = grad; g.fill();
+    g.beginPath(); d.forEach((v,i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
+    let show = d.length - 1;
+    if(w.hover != null){ show = Math.round(Math.max(0, Math.min(1, (w.hover*cw - pad)/(cw-2*pad))) * (d.length-1));
+      g.strokeStyle = 'rgba(255,255,255,.5)'; g.setLineDash([3,3]); g.beginPath(); g.moveTo(X(show), 0); g.lineTo(X(show), ch); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(X(show), Y(d[show]), 3.5, 0, 7); g.fill(); }
+    const v = d[show], chg = (v - d[0]) / d[0] * 100;
+    w.el.querySelector('.stk-name').textContent = w.tk;
+    w.el.querySelector('.stk-px').textContent = v.toLocaleString('en-IN', {maximumFractionDigits:2});
+    const ce = w.el.querySelector('.stk-ch'); ce.textContent = (chg >= 0 ? '▲ ' : '▼ ') + Math.abs(chg).toFixed(2) + '%'; ce.className = 'stk-ch ' + (chg >= 0 ? 'up' : 'dn');
+  },
+  act(w, a){ const [k, v] = a.split(':'); if(k === 't') w.tk = v; if(k === 'tf') w.tf = v; this.gen(w); }
+};
+
+// ---------------- Calculator ----------------
+function calcEval(s){
+  let i = 0; const pk = () => s[i];
+  function atom(){ if(pk() === '−'){ i++; return -atom(); } const st = i; while(i < s.length && /[0-9.]/.test(s[i])) i++;
+    const v = parseFloat(s.slice(st, i)); if(isNaN(v)) throw 0; return v; }
+  function term(){ let v = atom(); while(pk() === '×' || pk() === '÷' || pk() === '%'){ const op = s[i++], r = atom(); v = op === '×' ? v*r : op === '÷' ? v/r : v*r/100; } return v; }
+  function expr(){ let v = term(); while(pk() === '+' || pk() === '−'){ const op = s[i++], r = term(); v = op === '+' ? v + r : v - r; } return v; }
+  const v = expr(); if(i < s.length) throw 0; return v;
+}
+APPS.calc = { title:'Calculator', w:240,
+  html: () => { const keys = ['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+    return `<div class="calc-expr"></div><div class="calc-disp">0</div><div class="calc-grid">${keys.map(k =>
+      `<button data-act="calc:${k}" class="${'÷×−+='.includes(k) ? 'op' : ''} ${k === '0' ? 'zero' : ''}">${k}</button>`).join('')}</div>`; },
+  init(w){ w.ex = ''; w.done = false; },
+  show(w, top){ w.el.querySelector('.calc-disp').textContent = w.ex || '0'; w.el.querySelector('.calc-expr').textContent = top || ''; },
+  act(w, k){
+    if(k === 'C'){ w.ex = ''; return this.show(w); }
+    if(k === '⌫'){ w.ex = w.ex.slice(0, -1); return this.show(w); }
+    if(k === '='){ try{ const e = w.ex; let v = calcEval(w.ex); v = Math.round(v * 1e10) / 1e10; w.ex = isFinite(v) ? String(v).replace('-', '−') : ''; w.done = true; this.show(w, e + ' ='); if(!isFinite(v)) w.el.querySelector('.calc-disp').textContent = 'Error'; }
+      catch(e){ w.el.querySelector('.calc-disp').textContent = 'Error'; w.ex = ''; } return; }
+    if(w.done && /[0-9.]/.test(k)) w.ex = ''; w.done = false;
+    if('+−×÷%'.includes(k) && '+−×÷%'.includes(w.ex.slice(-1)) && !(k === '−' && w.ex.slice(-1) !== '−')) w.ex = w.ex.slice(0, -1);
+    w.ex += k; this.show(w);
+  }
+};
+
+// ---------------- Stopwatch ----------------
+const fmt = ms => { const m = Math.floor(ms/60000), s = Math.floor(ms/1000) % 60, c = Math.floor(ms/10) % 100; return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(c).padStart(2,'0')}`; };
+APPS.stopwatch = { title:'Stopwatch', w:240,
+  html: () => `<div class="sw-t">00:00.00</div><div class="ctrls"><button data-act="sw:start">▶ Start</button><button data-act="sw:lap">Lap</button><button data-act="sw:reset">Reset</button></div><div class="sw-laps"></div>`,
+  init(w){ w.run = false; w.acc = 0; w.t0 = 0; w.laps = []; },
+  now(w){ return w.acc + (w.run ? performance.now() - w.t0 : 0); },
+  tick(w){ w.el.querySelector('.sw-t').textContent = fmt(this.now(w)); },
+  act(w, a){
+    const b = w.el.querySelector('[data-act="sw:start"]');
+    if(a === 'start'){ if(w.run){ w.acc = this.now(w); w.run = false; b.textContent = '▶ Start'; } else { w.t0 = performance.now(); w.run = true; b.textContent = '⏸ Pause'; } }
+    if(a === 'lap' && w.run){ w.laps.unshift(this.now(w)); }
+    if(a === 'reset'){ w.run = false; w.acc = 0; w.laps = []; b.textContent = '▶ Start'; }
+    w.el.querySelector('.sw-laps').innerHTML = w.laps.slice(0,4).map((l,i) => `Lap ${w.laps.length - i} · ${fmt(l)}`).join('<br>');
+  }
+};
+
+// ---------------- Help ----------------
+APPS.help = { title:'Hand controls', w:260,
+  html: () => `<div class="help"><ul>
+    <li><b>Point</b> — the ring follows your hand</li>
+    <li><b>Pinch</b> (thumb + index) on a button to click it</li>
+    <li><b>Pinch + move</b> on a window to drag it</li>
+    <li><b>Both hands pinching</b> one window — pull apart to resize</li>
+    <li><b>Open palm</b>, hold still — app menu</li>
+    <li><b>Draw</b> app — pinch and move to paint in the air</li>
+    <li>Turn the phone — windows stay where you left them</li></ul></div>`
+};
+
+// =====================================================================
+// Radial app menu
+// =====================================================================
+const MENU = [
+  ['youtube','▶️','#ff3030','YouTube'], ['stocks','📈','#2fb36b','Stocks'], ['weather','🌤️','#3a8dff','Weather'], ['clock','🕒','#7b5cff','Clock'],
+  ['calc','🧮','#ff9f0a','Calculator'], ['stopwatch','⏱️','#e0437a','Stopwatch'], ['draw','✏️','#ff4fb0','Draw'], ['help','❔','#5a6270','Help'],
+  ['center','🎯','#18a3a3','Recenter'], ['clear','🧹','#444b57','Close all']
+];
+const radial = $('#radial'); let menuOpenT = 0, menuCooldown = 0;
+function openMenu(x, y){
+  const R = Math.min(120, W*0.3);
+  x = Math.max(R + 34, Math.min(W - R - 34, x)); y = Math.max(R + 60, Math.min(H - R - 60, y));
+  radial.style.left = x + 'px'; radial.style.top = y + 'px';
+  radial.innerHTML = MENU.map(([id, ic, col], i) => { const a = -Math.PI/2 + i/MENU.length*Math.PI*2;
+    return `<button data-act="m:${id}" data-lbl="${MENU[i][3]}" style="left:${(Math.cos(a)*R).toFixed(1)}px;top:${(Math.sin(a)*R).toFixed(1)}px;background:${col};animation-delay:${i*18}ms">${ic}</button>`; }).join('')
+    + `<button data-act="m:x" style="left:0;top:0;background:rgba(30,32,38,.85);font-size:18px">✕</button><div class="lbl"></div>`;
+  radial.hidden = false; menuOpenT = performance.now();
+}
+function closeMenu(){ radial.hidden = true; menuCooldown = performance.now(); }
+
+// =====================================================================
+// Air drawing
+// =====================================================================
+const draw = { on:false, color:'#5fe8ff', strokes:[], cur:null };
+const COLORS = ['#3dff7a','#ffc531','#ff3d8b','#5fe8ff'];
+function setDraw(on){
+  draw.on = on; $('#drawbar').hidden = !on; $('#drawhint').hidden = !on;
+  if(on){ $('#drawbar').innerHTML = COLORS.map(c => `<button class="sw ${c === draw.color ? 'on' : ''}" data-act="d:c:${c}" style="background:${c}"></button>`).join('')
+      + `<button class="tx" data-act="d:undo">Undo</button><button class="tx" data-act="d:clear">Clear</button><button class="tx" data-act="d:done">Done</button>`;
+    toast('Draw mode — pinch and move to paint'); }
+}
+
+// =====================================================================
+// Actions (shared by real taps and gesture clicks)
+// =====================================================================
+function act(btn){
+  const a = btn.dataset.act; pressFx(btn);
+  const [ns, ...rest] = a.split(':'); const arg = rest.join(':');
+  const w = winOf(btn.closest('.win'));
+  if(ns === 'w' && w){
+    if(arg === 'close') closeWin(w);
+    if(arg === 'bigger'){ w.s = Math.min(2.5, w.s * 1.15); saveLayout(); }
+    if(arg === 'smaller'){ w.s = Math.max(0.45, w.s / 1.15); saveLayout(); }
+    return;
+  }
+  if(ns === 'm'){
+    closeMenu();
+    if(arg === 'x') return;
+    if(arg === 'draw') return setDraw(true);
+    if(arg === 'center'){ view.offX = 0; view.offY = 0; return toast('Windows back in front'); }
+    if(arg === 'clear'){ [...wins].forEach(closeWin); draw.strokes = []; return toast('All closed'); }
+    const nw = makeWin(arg); if(nw) bringToFront(nw); return;
+  }
+  if(ns === 'd'){
+    if(rest[0] === 'c'){ draw.color = rest[1]; setDraw(true); }
+    if(arg === 'undo') draw.strokes.pop();
+    if(arg === 'clear'){ draw.strokes = []; toast('Drawings cleared'); }
+    if(arg === 'done') setDraw(false);
+    return;
+  }
+  if(ns === 'tb'){
+    if(arg === 'flip') flipCamera();
+    if(arg === 'anchor'){ view.anchor = !view.anchor; btn.classList.toggle('on', view.anchor); toast(view.anchor ? 'Windows stay fixed in the room' : 'Windows follow the phone'); }
+    if(arg === 'center'){ view.offX = 0; view.offY = 0; toast('Windows back in front'); }
+    if(arg === 'menu') openMenu(W/2, H/2);
+    if(arg === 'hide'){ document.body.classList.add('clean'); toast('Tap the screen with a finger to bring buttons back'); }
+    return;
+  }
+  const appKey = { yt:'youtube', stk:'stocks', calc:'calc', sw:'stopwatch', wx:'weather' }[ns];
+  if(appKey && w){ if(appKey === 'weather') APPS.weather.load(w); else APPS[appKey].act(w, arg); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if(b) act(b); });
+space.addEventListener('pointerdown', e => { if(e.target === space) document.body.classList.remove('clean'); });
+
+// Real-touch dragging of windows too (handy when setting up)
+let touchDrag = null;
+space.addEventListener('pointerdown', e => {
+  const wEl = e.target.closest('.win'); if(!wEl || e.target.closest('[data-act]')) return;
+  const w = winOf(wEl); bringToFront(w); touchDrag = { w, dx: e.clientX - (w.x + view.offX), dy: e.clientY - (w.y + view.offY), id:e.pointerId };
+});
+addEventListener('pointermove', e => { if(touchDrag && e.pointerId === touchDrag.id){ touchDrag.w.x = e.clientX - touchDrag.dx - view.offX; touchDrag.w.y = e.clientY - touchDrag.dy - view.offY; } });
+addEventListener('pointerup', () => { if(touchDrag){ touchDrag = null; saveLayout(); } });
+
+// =====================================================================
+// Hand tracking
+// =====================================================================
+let landmarker = null, facing = 'environment', stream = null, mirror = false;
+async function loadModel(){
+  const fileset = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opts = d => ({ baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate:d },
+    runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:.55, minHandPresenceConfidence:.5, minTrackingConfidence:.5 });
+  try{ landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+  catch(e){ landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+}
+async function startCamera(){
+  if(stream) stream.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:facing, width:{ideal:1280}, height:{ideal:720} } });
+  video.srcObject = stream; await video.play();
+  mirror = facing === 'user'; video.classList.toggle('mirror', mirror);
+}
+async function flipCamera(){ facing = facing === 'user' ? 'environment' : 'user'; try{ await startCamera(); toast(facing === 'user' ? 'Front camera' : 'Back camera'); }catch(e){ toast('Could not switch camera'); } }
+function mapper(){
+  const vw = video.videoWidth || 720, vh = video.videoHeight || 1280, s = Math.max(W/vw, H/vh);
+  const dw = vw*s, dh = vh*s, ox = (W-dw)/2, oy = (H-dh)/2;
+  return p => ({ x: ox + (mirror ? 1 - p.x : p.x) * dw, y: oy + p.y * dh });
+}
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const slots = [0, 1].map(() => ({ active:false }));
+function resetSlot(s){ endPinch(s); Object.assign(s, { active:false, pts:null, cur:null, pinch:false, palmT:0, hov:null }); }
+
+function isOpenPalm(p, size){
+  const w = p[0];
+  for(const [tip, pip] of [[8,6],[12,10],[16,14],[20,18]]) if(dist(p[tip], w) < dist(p[pip], w) * 1.12) return false;
+  return dist(p[4], p[5]) > size * 0.55 && dist(p[4], p[8]) > size * 0.9;
+}
+
+function setHover(s, el){
+  if(s.hov === el) return;
+  if(s.hov && !slots.some(o => o !== s && o.hov === s.hov)) s.hov.classList.remove('hov');
+  s.hov = el; if(el) el.classList.add('hov');
+}
+
+function startPinch(s, now){
+  const { x, y } = s.cur;
+  const el = document.elementFromPoint(x, y);
+  const btn = el && el.closest('[data-act]'), wEl = el && el.closest('.win');
+  s.pStart = { x, y, t:now }; s.moved = 0;
+  const other = slots.find(o => o !== s && o.pinch && o.target && o.target.w && wEl && o.target.w.el === wEl);
+  if(other){                                   // second hand grabs the same window -> resize
+    const w = other.target.w;
+    s.target = { type:'resize', w }; other.target.type = 'resize';
+    w.rs = { d0: Math.max(30, dist(s.cur, other.cur)), s0: w.s, cx: w.x + w.el.offsetWidth*w.s/2, cy: w.y + w.el.offsetHeight*w.s/2 };
+    w.el.classList.add('grab'); return;
+  }
+  if(btn){ s.target = { type:'btn', el:btn, w: wEl ? winOf(wEl) : null }; return; }
+  if(draw.on){ s.target = { type:'draw' }; draw.cur = { c:draw.color, pts:[{ x:x - view.offX, y:y - view.offY }] }; draw.strokes.push(draw.cur); return; }
+  if(wEl){ const w = winOf(wEl); grabWin(s, w); return; }
+  s.target = { type:'none' };
+}
+function grabWin(s, w){
+  bringToFront(w); w.el.classList.add('grab');
+  s.target = { type:'win', w, dx: s.cur.x - (w.x + view.offX), dy: s.cur.y - (w.y + view.offY) };
+}
+function movePinch(s){
+  const t = s.target; if(!t) return;
+  s.moved = Math.max(s.moved, dist(s.cur, s.pStart));
+  if(t.type === 'btn' && s.moved > 40 && t.w) grabWin(s, t.w);           // pinch on a button then move = drag its window
+  if(t.type === 'win'){ t.w.x = s.cur.x - t.dx - view.offX; t.w.y = s.cur.y - t.dy - view.offY; }
+  if(t.type === 'resize'){
+    const o = slots.find(q => q !== s && q.pinch && q.target && q.target.type === 'resize' && q.target.w === t.w);
+    if(o && s === slots[0] || (o && !slots[0].pinch)){
+      const w = t.w, r = w.rs, ns = Math.max(0.45, Math.min(2.8, r.s0 * dist(s.cur, o.cur) / r.d0));
+      w.s = ns; w.x = r.cx - w.el.offsetWidth*ns/2; w.y = r.cy - w.el.offsetHeight*ns/2;
+    }
+  }
+  if(t.type === 'draw' && draw.cur){ const pts = draw.cur.pts, last = pts[pts.length - 1], px = s.cur.x - view.offX, py = s.cur.y - view.offY;
+    if(Math.hypot(px - last.x, py - last.y) > 2.5) pts.push({ x:px, y:py }); }
+}
+function endPinch(s){
+  const t = s.target; if(!t) return;
+  const now = performance.now();
+  if(t.type === 'btn' && s.moved < 40 && now - s.pStart.t < 1200 && t.el.isConnected) t.el.click();
+  if(t.type === 'win' || t.type === 'resize'){
+    const busy = slots.some(o => o !== s && o.pinch && o.target && o.target.w === t.w);
+    if(!busy) t.w.el.classList.remove('grab');
+    if(t.type === 'resize'){ const o = slots.find(q => q !== s && q.target && q.target.type === 'resize' && q.target.w === t.w);
+      if(o){ o.target = { type:'win', w:t.w, dx:o.cur.x - (t.w.x + view.offX), dy:o.cur.y - (t.w.y + view.offY) }; } }
+    saveLayout();
+  }
+  if(t.type === 'draw'){ if(draw.cur && draw.cur.pts.length < 2) draw.strokes.pop(); draw.cur = null; }
+  s.target = null;
+}
+
+// hands: array of 21-point arrays in screen px
+function processHands(hands, now){
+  // match detections to the two slots by nearest previous cursor
+  const used = new Set(), assign = [null, null];
+  const cursors = hands.map(p => ({ x:(p[4].x + p[8].x)/2, y:(p[4].y + p[8].y)/2 }));
+  for(const si of [0, 1]){
+    const s = slots[si]; if(!s.active) continue;
+    let best = -1, bd = 1e9; cursors.forEach((c, i) => { if(used.has(i)) return; const d = dist(c, s.raw || c); if(d < bd){ bd = d; best = i; } });
+    if(best >= 0 && bd < 260){ assign[si] = best; used.add(best); }
+  }
+  hands.forEach((_, i) => { if(used.has(i)) return; const si = assign[0] == null && !slots[0].active ? 0 : assign[1] == null && !slots[1].active ? 1 : assign[0] == null ? 0 : assign[1] == null ? 1 : -1;
+    if(si >= 0){ assign[si] = i; used.add(i); } });
+
+  slots.forEach((s, si) => {
+    const hi = assign[si];
+    if(hi == null){ if(s.active && now - (s.seen || 0) > 220) { setHover(s, null); resetSlot(s); } return; }
+    const p = hands[hi], raw = cursors[hi], size = Math.max(20, dist(p[0], p[9]));
+    s.active = true; s.seen = now; s.pts = p; s.size = size; s.raw = raw;
+    // adaptive smoothing: steady when still, responsive when moving fast
+    if(!s.cur) s.cur = { ...raw };
+    const sp = dist(raw, s.cur), al = Math.min(0.85, 0.28 + sp * 0.012);
+    s.cur.x += (raw.x - s.cur.x) * al; s.cur.y += (raw.y - s.cur.y) * al;
+    // pinch with hysteresis
+    const pd = dist(p[4], p[8]) / size;
+    const was = s.pinch;
+    if(!s.pinch && pd < 0.32) s.pinch = true; else if(s.pinch && pd > 0.48) s.pinch = false;
+    s.pinchAmt = Math.max(0, Math.min(1, (0.9 - pd) / 0.58));
+    if(s.pinch && !was) startPinch(s, now);
+    else if(s.pinch) movePinch(s);
+    else if(was) endPinch(s);
+    // hover highlight + chart crosshair
+    if(!s.pinch){ const el = document.elementFromPoint(s.cur.x, s.cur.y); setHover(s, el ? el.closest('[data-act]') : null);
+      const cv = el && el.closest('canvas.chart'); if(cv){ const w = winOf(cv.closest('.win')), r = cv.getBoundingClientRect(); w.hover = (s.cur.x - r.left) / r.width; w.hoverT = now; } }
+    // open palm -> radial menu
+    const palm = { x:(p[0].x + p[9].x)/2, y:(p[0].y + p[9].y)/2 };
+    if(!s.pinch && radial.hidden && now - menuCooldown > 1200 && isOpenPalm(p, size)){
+      if(!s.palmT || dist(palm, s.palmP) > size * 0.6){ s.palmT = now; s.palmP = palm; }
+      s.palmHold = (now - s.palmT) / 650;
+      if(s.palmHold >= 1){ openMenu(palm.x, palm.y); s.palmT = 0; s.palmHold = 0; }
+    } else { s.palmT = 0; s.palmHold = 0; }
+  });
+  // menu auto-close when nobody looks at it
+  if(!radial.hidden){ const hovering = slots.some(s => s.hov && radial.contains(s.hov));
+    if(hovering) menuOpenT = now; else if(now - menuOpenT > 7000) closeMenu();
+    const lbl = radial.querySelector('.lbl'), hb = slots.map(s => s.hov).find(h => h && radial.contains(h) && h.dataset.lbl);
+    lbl.textContent = hb ? hb.dataset.lbl : ''; }
+}
+
+// =====================================================================
+// Rendering
+// =====================================================================
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function render(now){
+  ctx.clearRect(0, 0, W, H);
+  // strokes (anchored in the room)
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for(const st of draw.strokes){
+    if(st.pts.length < 2) continue;
+    ctx.beginPath(); st.pts.forEach((p, i) => i ? ctx.lineTo(p.x + view.offX, p.y + view.offY) : ctx.moveTo(p.x + view.offX, p.y + view.offY));
+    ctx.strokeStyle = st.c; ctx.globalAlpha = .28; ctx.lineWidth = 16; ctx.stroke();
+    ctx.globalAlpha = .9; ctx.lineWidth = 7; ctx.stroke();
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.stroke();
+  }
+  // hands
+  for(const s of slots){
+    if(!s.active || !s.pts) continue;
+    const p = s.pts;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); for(const [a, b] of BONES){ ctx.moveTo(p[a].x, p[a].y); ctx.lineTo(p[b].x, p[b].y); } ctx.stroke();
+    ctx.fillStyle = '#fff'; for(let i = 0; i < 21; i++){ ctx.beginPath(); ctx.arc(p[i].x, p[i].y, 2.4, 0, 7); ctx.fill(); }
+    // cursor ring
+    const c = s.cur, r = 16 - 6 * (s.pinchAmt || 0);
+    ctx.lineWidth = 3; ctx.strokeStyle = s.pinch ? '#5fe8ff' : 'rgba(95,232,255,.9)';
+    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 7); ctx.stroke();
+    if(s.pinch){ ctx.fillStyle = 'rgba(95,232,255,.55)'; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 7); ctx.fill(); }
+    if(draw.on && !s.pinch){ ctx.fillStyle = draw.color; ctx.beginPath(); ctx.arc(c.x, c.y, 4, 0, 7); ctx.fill(); }
+    // palm hold progress
+    if(s.palmHold > 0.05){ const pc = { x:(p[0].x + p[9].x)/2, y:(p[0].y + p[9].y)/2 };
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(pc.x, pc.y, s.size * 0.7, -Math.PI/2, -Math.PI/2 + Math.min(1, s.palmHold) * Math.PI * 2); ctx.stroke(); }
+  }
+}
+
+// =====================================================================
+// Main loop
+// =====================================================================
+let lastVT = -1, lastTick = 0;
+function readHands(){
+  if(!landmarker || video.readyState < 2 || video.currentTime === lastVT) return null;
+  lastVT = video.currentTime;
+  let res; try{ res = landmarker.detectForVideo(video, performance.now()); }catch(e){ return null; }
+  const map = mapper();
+  return (res.landmarks || []).map(lm => lm.map(map));
+}
+function loop(){
+  requestAnimationFrame(loop);
+  const now = performance.now();
+  const hands = readHands();
+  if(hands) processHands(hands, now);
+  else slots.forEach(s => { if(s.active && now - (s.seen || 0) > 400){ setHover(s, null); resetSlot(s); } });
+  for(const w of wins){
+    const A = APPS[w.app];
+    if(A.tick && (w.app === 'youtube' || w.app === 'stopwatch' || now - lastTick > 1000)) A.tick(w);
+    if(w.app === 'stocks'){ if(w.hover != null && now - w.hoverT > 300) w.hover = null; if(w.hover !== w.drawnHover){ A.draw(w); w.drawnHover = w.hover; } }
+  }
+  if(now - lastTick > 1000) lastTick = now;
+  placeWins(); render(now);
+}
+
+// =====================================================================
+// Start
+// =====================================================================
+function restoreLayout(){
+  const saved = store.get('pcvr-layout', null);
+  if(saved && saved.length){ saved.forEach(o => makeWin(o.app, o.x, o.y, o.s)); toast('Welcome back — layout restored'); return; }
+  const k = Math.min(1, W / 420);
+  makeWin('clock', 14, H*0.14, 0.85*k);
+  makeWin('weather', W - 250*0.85*k - 14, H*0.14, 0.85*k);
+  makeWin('youtube', W/2 - 330*0.95*k/2, H*0.36, 0.95*k);
+}
+const goBtn = $('#go'), msg = $('#msg');
+loadModel().then(() => { goBtn.disabled = false; goBtn.textContent = 'START'; })
+  .catch(e => { goBtn.textContent = 'Could not load'; msg.textContent = 'Hand tracking failed to load. Check the internet and reload.'; console.error(e); });
+goBtn.addEventListener('click', async () => {
+  goBtn.disabled = true; msg.textContent = '';
+  enableMotion();
+  try{ await startCamera(); }
+  catch(e){ goBtn.disabled = false; msg.textContent = 'Camera blocked. Allow camera access for this site in your browser settings, then try again.'; console.error(e); return; }
+  $('#intro').hidden = true; restoreLayout(); requestAnimationFrame(loop);
+});
+
+// test hook (used for automated checks; harmless in normal use)
+window.__vr = { processHands, makeWin, wins, slots, view, draw, openMenu, start: () => { $('#intro').hidden = true; restoreLayout(); requestAnimationFrame(loop); } };
+</script>
+</body>
+</html>
