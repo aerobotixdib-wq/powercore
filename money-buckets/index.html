@@ -1177,10 +1177,14 @@ function renderAnalysis(i){
   hero.append(r);B.append(hero);
 
   /* 1. Planned vs spent */
-  const s1=mk('div','sechead');s1.append(mk('h4',null,'Planned vs spent'));B.append(s1);
+  const tk=c.buckets.filter(b=>b.name!=='Savings'&&b.name!=='Loan EMI').every(b=>!b.planned);
+  const s1=mk('div','sechead');s1.append(mk('h4',null,tk?'Where your salary went':'Planned vs spent'));B.append(s1);
   const card=mk('div','card pvlist');
   const frac=c.cur?Math.min(1,(daysSince(state.start)+1)/cycleLen()):1;
-  c.buckets.filter(b=>b.name!=='Savings').forEach(b=>{
+  const mxs=Math.max(1,...c.buckets.map(b=>b.spent));
+  (tk?[...c.buckets].sort((a,b)=>b.spent-a.spent):c.buckets).filter(b=>b.name!=='Savings').forEach(b=>{
+    if(!b.planned&&tk||(!b.planned&&!b.spent&&false)){const row=mk('div','pv');const t=mk('div','t');t.append(mk('span',null,b.name),mk('span','num',inr(b.spent)+' spent'));
+      const bar=mk('div','bar'),fill=mk('i');fill.style.width=(b.spent/mxs*100)+'%';bar.append(fill);row.append(t,bar);card.append(row);return}
     const used=b.planned?b.spent/b.planned:(b.spent?2:0),over=b.spent>b.planned;
     const fast=c.cur&&b.name!=='Loan EMI'&&!over&&b.planned>0&&used>=.5&&used>frac+.2;
     const row=mk('div','pv'+(over?' over':fast?' warn':''));
@@ -1392,7 +1396,7 @@ function editTxn(t){
     onDelete:()=>{txApply(t,-1);state.txns=state.txns.filter(x=>x!==t);done('Payment deleted')}});
 }
 /* ===== Language: English (default) or Assamese ===== */
-const AS_EXACT={'Needed by (month)':'কেতিয়ালৈ লাগিব (মাহ)','Add a target amount too, so the app can work out the monthly amount.':'Target amount ও দিয়ক, তেতিয়াহে app টোৱে মাহে কিমান লাগিব হিচাপ কৰিব পাৰিব।','No target · add any amount, any time':'Target নাই · যিকোনো সময়ত যিমান মন যায় দিয়ক','First month? Just track':'প্ৰথম মাহ? কেৱল হিচাপ ৰাখক','No limits. Spend as you normally do and pick a bucket for each payment. Next month the app suggests a plan from what you actually spent.':'কোনো limit নাই। সদায় যেনেকৈ খৰচ কৰে তেনেকৈয়ে কৰক, প্ৰতিটো payment ৰ বাবে এটা bucket বাছক। পিছৰ মাহত আপোনাৰ সঁচা খৰচ চাই app টোৱে এটা plan দিব।','No limit':'Limit নাই','Spent this cycle':'এই cycle ত খৰচ','No limit this cycle · just tracking':'এই cycle ত limit নাই · কেৱল হিচাপ','Rename or remove this bucket':'Bucket টোৰ নাম সলনি কৰক বা আঁতৰাওক','Edit bucket':'Bucket সলনি কৰক','Bucket name':'Bucket ৰ নাম','Remove bucket':'Bucket আঁতৰাওক','Bucket renamed':'Bucket ৰ নাম সলনি হ’ল','Bucket removed':'Bucket আঁতৰোৱা হ’ল','Tracking month started. No limits, just pick a bucket when you pay':'হিচাপৰ মাহ আৰম্ভ হ’ল। Limit নাই, pay কৰোঁতে কেৱল bucket বাছক','This bucket has spending in this cycle. You can remove it after your next New Income.':'এই cycle ত এই bucket ৰ পৰা খৰচ হৈছে। পিছৰ New Income ৰ পিছত আঁতৰাব পাৰিব।',
+const AS_EXACT={'Where your salary went':'আপোনাৰ salary ক’ত গ’ল','Needed by (month)':'কেতিয়ালৈ লাগিব (মাহ)','Add a target amount too, so the app can work out the monthly amount.':'Target amount ও দিয়ক, তেতিয়াহে app টোৱে মাহে কিমান লাগিব হিচাপ কৰিব পাৰিব।','No target · add any amount, any time':'Target নাই · যিকোনো সময়ত যিমান মন যায় দিয়ক','First month? Just track':'প্ৰথম মাহ? কেৱল হিচাপ ৰাখক','No limits. Spend as you normally do and pick a bucket for each payment. Next month the app suggests a plan from what you actually spent.':'কোনো limit নাই। সদায় যেনেকৈ খৰচ কৰে তেনেকৈয়ে কৰক, প্ৰতিটো payment ৰ বাবে এটা bucket বাছক। পিছৰ মাহত আপোনাৰ সঁচা খৰচ চাই app টোৱে এটা plan দিব।','No limit':'Limit নাই','Spent this cycle':'এই cycle ত খৰচ','No limit this cycle · just tracking':'এই cycle ত limit নাই · কেৱল হিচাপ','Rename or remove this bucket':'Bucket টোৰ নাম সলনি কৰক বা আঁতৰাওক','Edit bucket':'Bucket সলনি কৰক','Bucket name':'Bucket ৰ নাম','Remove bucket':'Bucket আঁতৰাওক','Bucket renamed':'Bucket ৰ নাম সলনি হ’ল','Bucket removed':'Bucket আঁতৰোৱা হ’ল','Tracking month started. No limits, just pick a bucket when you pay':'হিচাপৰ মাহ আৰম্ভ হ’ল। Limit নাই, pay কৰোঁতে কেৱল bucket বাছক','This bucket has spending in this cycle. You can remove it after your next New Income.':'এই cycle ত এই bucket ৰ পৰা খৰচ হৈছে। পিছৰ New Income ৰ পিছত আঁতৰাব পাৰিব।',
 'Your Buckets':'আপোনাৰ Buckets','# active':'# টা active','Move money':'টকা Move কৰক','Left this cycle':'এই cycle ত বাকী',
 'left of #':'# ৰ ভিতৰত বাকী','#% available':'#% বাকী আছে','# spent':'# খৰচ হ’ল','Cash in hand':'হাতত থকা Cash','Cash in hand:':'হাতত থকা Cash:',
 'See analysis':'Analysis চাওক','Day # of cycle':'Cycle ৰ # নং দিন','# left':'# বাকী','#% used':'#% খৰচ হ’ল','Not planned':'Plan কৰা নাই',
