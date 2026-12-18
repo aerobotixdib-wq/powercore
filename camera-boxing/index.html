@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Camera Boxing: Robo Raja</title>
+<meta name="claude:search" content="A boxing game played with the phone's front camera: punch toward the screen, lean to dodge and raise both hands to block while a cartoon robot boxer called Robo Raja fights back. Three timed rounds with health bars, combos, hit effects and a live camera preview with body tracking. Also plays with touch buttons or the keyboard. Similar to motion-controlled fitness boxing games.">
+<meta name="theme-color" content="#0b1430">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#0b1430;--ink:#f4f6ff;--yellow:#ffd23f;--red:#ff3b3b;--blue:#2f7bff;--u:4px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--navy);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:absolute;left:0;top:0;overflow:hidden;background:#060b1d}
+canvas{display:block;width:100%;height:100%}
+.layer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(var(--u)*6)}
+.hidden{display:none!important}
+#menu{background:linear-gradient(180deg,rgba(6,11,29,.35),rgba(6,11,29,.92) 55%);justify-content:flex-end;gap:calc(var(--u)*3);padding-bottom:calc(var(--u)*10)}
+h1{font:400 calc(var(--u)*11)/1 Bungee,Figtree,sans-serif;margin:0;color:var(--yellow);text-shadow:0 calc(var(--u)*.8) 0 #b4271f}
+.vs{font-weight:800;font-size:calc(var(--u)*4.4);margin:calc(var(--u)*-1) 0 calc(var(--u)*2)}
+.how{display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(var(--u)*2);width:100%;margin-bottom:calc(var(--u)*2)}
+.how div{background:rgba(255,255,255,.08);border-radius:calc(var(--u)*3);padding:calc(var(--u)*2.4) calc(var(--u)*1.5);font-size:calc(var(--u)*3.2);line-height:1.25}
+.how b{display:block;font:400 calc(var(--u)*4.4)/1.1 Bungee,sans-serif;color:var(--yellow);margin-bottom:calc(var(--u)*1)}
+button{font:800 calc(var(--u)*4.6)/1 Figtree,sans-serif;border:0;border-radius:calc(var(--u)*3.2);padding:calc(var(--u)*4) calc(var(--u)*5);min-height:44px;width:100%;cursor:pointer;color:#111;background:var(--yellow);box-shadow:0 calc(var(--u)*1) 0 #b98f00}
+button.alt{background:rgba(255,255,255,.12);color:var(--ink);box-shadow:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:active{transform:translateY(2px)}
+.row{display:flex;gap:calc(var(--u)*2.5);width:100%;align-items:center;justify-content:center;font-size:calc(var(--u)*3.4)}
+select{font:700 calc(var(--u)*3.4) Figtree,sans-serif;background:rgba(255,255,255,.12);color:var(--ink);border:0;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1.6) calc(var(--u)*2.5);min-height:40px}
+select option{color:#111}
+.small{font-size:calc(var(--u)*3.1);opacity:.8;max-width:92%}
+#msg{background:rgba(6,11,29,.78);justify-content:center}
+#msg p{font-weight:700;font-size:calc(var(--u)*4.6);max-width:90%;margin:0 0 calc(var(--u)*5)}
+#msg button{width:70%}
+#end{justify-content:flex-end;gap:calc(var(--u)*2.5);padding-bottom:calc(var(--u)*12)}
+#testBar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:calc(var(--u)*2);padding:calc(var(--u)*3)}
+#testBar button{flex:1;font-size:calc(var(--u)*3.6);padding:calc(var(--u)*3.4) 0}
+#touch{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(var(--u)*2);padding:calc(var(--u)*3)}
+#touch button{font-size:calc(var(--u)*4);padding:calc(var(--u)*5) 0;background:rgba(255,255,255,.16);color:#fff;box-shadow:none;border:2px solid rgba(255,255,255,.25)}
+#touch .punch{grid-column:span 1;background:rgba(47,123,255,.45);padding:calc(var(--u)*8) 0}
+#touch .wide{grid-column:span 1}
+#touch button.on{background:var(--yellow);color:#111}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" aria-label="Boxing ring with Robo Raja"></canvas>
+
+  <div id="menu" class="layer">
+    <h1>CAMERA<br>BOXING</h1>
+    <div class="vs">vs ROBO RAJA</div>
+    <div class="how">
+      <div><b>PUNCH</b>Throw your fist toward the phone</div>
+      <div><b>DODGE</b>Lean left or right when he swings</div>
+      <div><b>BLOCK</b>Both hands up by your face</div>
+    </div>
+    <button id="btnCam">Play with camera</button>
+    <button id="btnTouch" class="alt">Play with buttons or keys</button>
+    <div class="row"><label for="sens">Punch detection</label>
+      <select id="sens"><option value="1.35">Easy</option><option value="1" selected>Normal</option><option value="0.8">Strict</option></select>
+      <label for="hints">Hints</label>
+      <select id="hints"><option value="1" selected>On</option><option value="0">Off</option></select>
+    </div>
+    <div class="small">Prop the phone up, step back about 1.5 to 2 metres, and keep your head, shoulders and hands in view. Good light helps.</div>
+  </div>
+
+  <div id="msg" class="layer hidden"><p id="msgText"></p><button id="msgBtn">OK</button></div>
+
+  <div id="end" class="layer hidden">
+    <button id="btnAgain">Fight again</button>
+    <button id="btnMenu" class="alt">Menu</button>
+  </div>
+
+  <div id="testBar" class="hidden">
+    <button id="btnSkip" class="alt">Skip step</button>
+    <button id="btnRetest" class="alt">Test again</button>
+    <button id="btnFight">Start fight</button>
+  </div>
+  <div id="touch" class="hidden">
+    <button class="punch" id="tPL" aria-label="Left punch">PUNCH</button>
+    <button id="tB" aria-label="Block">BLOCK</button>
+    <button class="punch" id="tPR" aria-label="Right punch">PUNCH</button>
+    <button id="tDL" aria-label="Lean left">◀ LEAN</button>
+    <span></span>
+    <button id="tDR" aria-label="Lean right">LEAN ▶</button>
+  </div>
+</div>
+<video id="cam" playsinline muted autoplay style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+<script type="module" src="game.js"></script>
+</body>
+</html>
