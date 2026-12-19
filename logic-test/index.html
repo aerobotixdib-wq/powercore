@@ -64,6 +64,10 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--cyan);ou
   <div class="brand">Aerobotix Edtech Institute</div>
   <h1>Logic test</h1>
   <p class="lead">Think, don't just remember. Read each question and tap the best answer. You have 90 minutes.</p>
+  <div class="q" id="rsm" hidden>
+    <p id="rsmt"></p>
+    <div class="row"><button type="button" class="go" id="rsmgo">Continue that test</button><button type="button" id="rsmnew">Start a new test</button></div>
+  </div>
   <form id="sf">
     <label class="f" for="nm">Your full name</label>
     <input type="text" id="nm" autocomplete="name" maxlength="60" placeholder="Type your name">
@@ -619,12 +623,17 @@ $("again").addEventListener("click", () => { try { localStorage.removeItem(KEY);
 
 // --- resume after a refresh ---
 try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { st = null; }
-if (st && st.sent && st.result) {
-  $("start").hidden = true; $("done").hidden = false;
-  $("dn").textContent = "This test was already submitted by " + st.result.name + ".";
-  $("sc").textContent = st.result.score + " / " + st.result.auto;
-} else if (st && st.name && T[st.cls]) {
-  openTest();
+if (st && st.sent) {
+  // A finished test: the next person starts fresh.
+  st = null; try { localStorage.removeItem(KEY); } catch (e) {}
+} else if (st && st.name && T[st.cls] && st.end > Date.now()) {
+  // A test in progress (page was refreshed): offer to continue or start over.
+  $("rsm").hidden = false;
+  $("rsmt").textContent = "A test for " + st.name + " (Class " + st.cls + ") is not finished yet.";
+  $("rsmgo").addEventListener("click", () => { $("rsm").hidden = true; openTest(); });
+  $("rsmnew").addEventListener("click", () => { st = null; try { localStorage.removeItem(KEY); } catch (e) {} $("rsm").hidden = true; });
+} else {
+  st = null; try { localStorage.removeItem(KEY); } catch (e) {}
 }
 }
 </script>
