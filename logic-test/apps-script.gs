@@ -29,8 +29,7 @@ function doPost(e) {
     b.appendParagraph('Name: ' + s.name);
     b.appendParagraph('Class: ' + s.cls);
     b.appendParagraph('Submitted: ' + s.submitted);
-    b.appendParagraph('Tick-answer score: ' + s.score + ' / ' + s.auto +
-      '   (written answers: ' + (s.total - s.auto) + ', mark by hand)').setBold(true);
+    b.appendParagraph('Score: ' + s.score + ' / ' + s.total).setBold(true);
     b.appendParagraph('');
     s.rows.forEach(function (r) {
       b.appendParagraph(r.n + '. ' + r.q).setBold(true);
@@ -47,7 +46,7 @@ function doPost(e) {
     file.moveTo(classFolder);
 
     // Summary row
-    sheet_(root).appendRow([s.submitted, s.name, 'Class ' + s.cls, s.score, s.auto, s.total, file.getUrl()]);
+    sheet_(root).appendRow([s.submitted, s.name, 'Class ' + s.cls, s.score, s.total, s.total, file.getUrl()]);
 
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -67,7 +66,7 @@ function sheet_(root) {
   const ss = SpreadsheetApp.create(SHEET_NAME);
   DriveApp.getFileById(ss.getId()).moveTo(root);
   const sh = ss.getSheets()[0];
-  sh.appendRow(['Submitted', 'Name', 'Class', 'Tick score', 'Tick questions', 'Total questions', 'Answer sheet']);
+  sh.appendRow(['Submitted', 'Name', 'Class', 'Score', 'Out of', 'Total questions', 'Answer sheet']);
   sh.setFrozenRows(1);
   return sh;
 }

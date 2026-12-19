@@ -63,7 +63,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--cyan);ou
 <section id="start" class="wrap">
   <div class="brand">Aerobotix Edtech Institute</div>
   <h1>Logic test</h1>
-  <p class="lead">Think, don't just remember. Read each question and tap the best answer. You have 90 minutes.</p>
+  <p class="lead">Think, don't just remember. Read each question and tap the best answer. 1 mark for each question. You have 90 minutes.</p>
   <div class="q" id="rsm" hidden>
     <p id="rsmt"></p>
     <div class="row"><button type="button" class="go" id="rsmgo">Continue that test</button><button type="button" id="rsmnew">Start a new test</button></div>
@@ -136,7 +136,7 @@ const T = {
  ["A doorbell should ring only when someone presses the button. Where must the button be?",["Not joined to anything","Stuck on top of the bell","In the path of the wire between battery and bell","Inside the battery"],2],
  ["A resistor makes an LED less bright. If you use a resistor with a bigger value, the LED will be:",["Brighter","Dimmer","The same","A different colour"],1],
  ["An obstacle-avoiding robot keeps bumping into the wall. Its sensor is pointing at the floor. What is the problem?",["The wheels are too small","The wall is too big","The sensor is looking the wrong way","The battery is too new"],2],
- ["Your robot's battery runs out very quickly. Write one idea to make it last longer.",null],
+ ["Your robot's battery runs out very quickly. Which idea will help it last longer?",["Add more lights to the robot","Switch it off when you are not using it","Make it go faster","Leave it on all night"],1],
  ["Part B: Coding thinking"],
  ["A cat should walk 10 steps, one step at a time. What is the smarter way?",["Put one move block inside a repeat 10","Put 10 move blocks","Use a turn block","Use a wait block"],0],
  ["The cat should say \"Ouch\" only when it touches the wall. Which idea do you need?",["Repeat","Wait","Forever","If"],3],
@@ -152,7 +152,7 @@ const T = {
  ["\"If there is an obstacle, stop. Else, move forward.\" There is a wall in front. What does the robot do?",["Move forward","Jump","Stop","Turn around"],2],
  ["Repeat 4 times: [ repeat 2 times: clap ]. How many claps in total?",["6","4","2","8"],3],
  ["In a blinking light program, why do we put \"wait 1 second\" after ON and after OFF?",["To save the battery","So our eyes can see it turn ON and OFF","To make the light bigger","No reason"],1],
- ["In your own words, write the steps for a robot to go forward until it sees a wall, then turn.",null]
+ ["A robot should go forward until it sees a wall, then turn. Which plan is right?",["Turn first, then go forward forever","Move forward 10 steps and stop","Keep moving forward and checking for a wall; when it sees the wall, turn","Turn left and right again and again"],2]
 ],
 5: [
  ["Part A: Electronics thinking"],
@@ -175,7 +175,7 @@ const T = {
  ["A robot drifts to the right when it should go straight. Which wheel is most likely slower?",["The right wheel","The left wheel","Both wheels","Neither wheel"],0],
  ["A fan should run only when the room is hot AND someone is in the room. Which two sensors do you need?",["Light and sound","Sound and moisture","Temperature and motion","Temperature and light"],2],
  ["Readings are 30, 31, 90, 30, 32. The robot stops whenever the reading is above 80. What happens?",["It never stops","It stops 5 times","It stops twice","It stops once, by mistake"],3],
- ["Your obstacle robot sometimes does not see thin chair legs and bumps into them. Write two ideas to fix this.",null],
+ ["Your obstacle robot sometimes does not see thin chair legs and bumps into them. Which idea helps most?",["Paint the robot","Use bigger wheels","Remove the sensor","Make it go slower and stop at a bigger distance"],3],
  ["Part B: Coding thinking"],
  ["Count from 1 to 20. Say only the numbers that can be divided by 3 but are NOT even. How many numbers are said?",["6","3","7","10"],1],
  ["Score starts at 0. Repeat 5 times: add 3, then take away 1. What is the score at the end?",["15","5","10","8"],2],
@@ -196,7 +196,7 @@ const T = {
  ["Total starts at 0. A loop goes through the numbers 1 to 10. If the number is odd, add it to the total. What is the total at the end?",["55","30","25","5"],2],
  ["In a game, the score keeps going up while the basket touches one apple, so one apple gives 50 points. What is the fix?",["Hide the apple right after it is caught","Make the apple bigger","Remove the score","Use forever"],0],
  ["Program A: repeat 5 times, add 2. Program B: repeat 2 times, add 5. Both start at 0. Which ends with the bigger number?",["A","B","Both the same","It depends on luck"],2],
- ["Write the steps for a traffic light: red 5 seconds, green 5 seconds, yellow 2 seconds, forever. But if a button is pressed during green, it should go to yellow at once.",null]
+ ["A traffic light goes red, green, yellow, forever. If a button is pressed during green, it should go to yellow at once. Where should the button check be?",["Inside the green part, checking again and again while green is on","Before the forever loop","After the program ends","Inside the red part only"],0]
 ],
 9: [
  ["Part A: Electronics thinking"],
@@ -224,7 +224,7 @@ const T = {
  ["A flood alarm gives \"warning\" at a reading of 600 and \"danger\" at 800. The reading is 700. What should it show?",["Safe","Warning","Danger","Error"],1],
  ["A red LED and a blue LED are joined in parallel with one shared resistor. Only the red one glows. Why?",["The blue LED is broken","Blue LEDs need AC","The red LED needs less voltage, so it takes the current first","The resistor is red"],2],
  ["Both motors get the same speed value, but the robot drifts left. What is the best fix?",["Slightly lower the right motor's speed value in code","Buy a new robot","Remove a wheel","Use a bigger battery"],0],
- ["An automatic street light keeps flickering ON and OFF at dusk, when the light is right at the limit. Suggest a way to stop this.",null],
+ ["An automatic street light keeps flickering ON and OFF at dusk, when the light is right at the limit. What is the best fix?",["Use a brighter bulb","Remove the light sensor","Use two limits: turn ON below 300, but turn OFF only above 400","Check the sensor faster"],2],
  ["Part B: Coding thinking"],
  ["You want to add all the numbers from 1 to 100. What is the result?",["100","1000","5050","10100"],2],
  ["You want to print only the even numbers from 1 to 20. What goes inside the loop?",["A check: if the number divided by 2 leaves no remainder","Another loop","A wait","Nothing"],0],
@@ -250,7 +250,7 @@ const T = {
  ["a = 0, b = 1. Repeat 5 times: c = a + b; a = b; b = c. What is b at the end?",["5","13","3","8"],3],
  ["Five sensor readings add up to 150. What is their average, and why use it?",["30, it smooths out small errors","150, it is bigger","5, it is simpler","75, it is the middle"],0],
  ["A loop runs once every 100 ms and adds 1 to a counter each time. What is the counter after 3 seconds?",["3","300","100","30"],3],
- ["A line follower has two sensors. Write the rules in your own words: what it does when both see white, when only the left sees black, when only the right sees black, and when both see black.",null]
+ ["A line follower has two sensors with the black line between them. Only the left sensor sees black. What should the robot do?",["Turn right","Stop","Go backward","Turn left"],3]
 ]};
 
 // Pictures shown under some questions. Key: "<class>-<question number>".
