@@ -305,6 +305,186 @@ const PIC = {
     txt(130, 160, "1 ms", CY, 12) + txt(170, 160, "3 ms", CY, 12) + txt(250, 160, "time →", INK, 12) + "</svg>"
 };
 
+// ---- picture helpers ----
+const RED = "#ff6b6b", BLU = "#5b8cff", PINK = "#ff8fab", DARK = "#0b1b2e";
+const CTRL = "#ffab19", MOT = "#4c97ff", VARC = "#ff8c1a", LOOK = "#9966ff", SEN = "#5cb1d6";
+const S = (label, body) => '<svg viewBox="0 0 320 170" role="img" aria-label="' + label + '">' + body + "</svg>";
+const W = d => '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>';
+const BAT = (x, y) => '<line x1="' + (x - 14) + '" y1="' + (y - 7) + '" x2="' + (x + 14) + '" y2="' + (y - 7) + '" stroke="' + YL + '" stroke-width="4"/><line x1="' + (x - 7) + '" y1="' + (y + 7) + '" x2="' + (x + 7) + '" y2="' + (y + 7) + '" stroke="' + YL + '" stroke-width="4"/>' + txt(x - 22, y - 3, "+", YL, 15) + txt(x - 22, y + 13, "−", YL, 15);
+const BULB = (x, y, lit, letter) => '<circle cx="' + x + '" cy="' + y + '" r="16" fill="' + (lit ? "rgba(255,210,63,.35)" : BG) + '" stroke="' + YL + '" stroke-width="3"/>' +
+  (letter ? txt(x, y + 5, letter, YL, 14) : '<path d="M' + (x - 10) + " " + (y + 7) + " Q" + (x - 5) + " " + (y - 10) + " " + x + " " + (y + 3) + " Q" + (x + 5) + " " + (y - 10) + " " + (x + 10) + " " + (y + 7) + '" fill="none" stroke="' + YL + '" stroke-width="2"/>');
+const SW = (x, y, closed) => '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + CY + '"/><circle cx="' + (x + 50) + '" cy="' + y + '" r="5" fill="' + CY + '"/><line x1="' + x + '" y1="' + y + '" x2="' + (closed ? x + 50 : x + 43) + '" y2="' + (closed ? y : y - 20) + '" stroke="' + CY + '" stroke-width="4" stroke-linecap="round"/>';
+const RES = (x, y) => '<path d="M' + x + " " + y + 'h4l4 -8l8 16l8 -16l8 16l4 -8h8" fill="none" stroke="' + OR + '" stroke-width="2.5" stroke-linejoin="round"/>';
+const RESV = (x, y) => '<path d="M' + x + " " + y + 'v4l8 4l-16 8l16 8l-16 8l8 4v8" fill="none" stroke="' + OR + '" stroke-width="2.5" stroke-linejoin="round"/>';
+const LED = (x, y, col, lit) => '<path d="M' + x + " " + y + "h8M" + (x + 22) + " " + y + 'h8" stroke="' + INK + '" stroke-width="3"/><polygon points="' + (x + 8) + "," + (y - 9) + " " + (x + 8) + "," + (y + 9) + " " + (x + 22) + "," + y + '" fill="' + (lit ? col : "none") + '" stroke="' + col + '" stroke-width="2.5"/><line x1="' + (x + 22) + '" y1="' + (y - 9) + '" x2="' + (x + 22) + '" y2="' + (y + 9) + '" stroke="' + col + '" stroke-width="2.5"/>' +
+  (lit ? '<path d="M' + (x + 14) + " " + (y - 13) + "l6 -8M" + (x + 21) + " " + (y - 13) + 'l6 -8" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>' : "");
+const arrowV = (x, y1, y2, col) => { const d = y2 < y1 ? 8 : -8; return '<path d="M' + x + " " + y1 + "V" + y2 + "M" + (x - 6) + " " + (y2 + d) + "L" + x + " " + y2 + "L" + (x + 6) + " " + (y2 + d) + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'; };
+const RT = (cx, cy, l, r) => {
+  const mk = (x, t) => t === "up" ? arrowV(x, cy + 16, cy - 16, YL) : t === "down" ? arrowV(x, cy - 16, cy + 16, YL) : t === "stop" ? '<path d="M' + (x - 7) + " " + (cy - 7) + "L" + (x + 7) + " " + (cy + 7) + "M" + (x + 7) + " " + (cy - 7) + "L" + (x - 7) + " " + (cy + 7) + '" stroke="' + RED + '" stroke-width="3.5" stroke-linecap="round"/>' : "";
+  return '<rect x="' + (cx - 30) + '" y="' + (cy - 35) + '" width="60" height="70" rx="10" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/><path d="M' + (cx - 8) + " " + (cy - 20) + "L" + cx + " " + (cy - 29) + "L" + (cx + 8) + " " + (cy - 20) + '" fill="none" stroke="' + CY + '" stroke-width="2.5"/>' +
+    '<rect x="' + (cx - 46) + '" y="' + (cy - 20) + '" width="14" height="40" rx="4" fill="' + BG + '" stroke="' + INK + '" stroke-width="2.5"/><rect x="' + (cx + 32) + '" y="' + (cy - 20) + '" width="14" height="40" rx="4" fill="' + BG + '" stroke="' + INK + '" stroke-width="2.5"/>' + mk(cx - 58, l) + mk(cx + 58, r);
+};
+const BL = (x, y, w, s, col) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="24" rx="6" fill="' + col + '"/>' + txt(x + 12, y + 17, s, "#fff", 14, "start");
+const CB = (x, y, w, word, val, ih) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="26" rx="6" fill="' + CTRL + '"/><rect x="' + x + '" y="' + y + '" width="18" height="' + (26 + ih + 14) + '" rx="4" fill="' + CTRL + '"/><rect x="' + x + '" y="' + (y + 26 + ih) + '" width="' + Math.round(w * 0.6) + '" height="14" rx="6" fill="' + CTRL + '"/>' +
+  txt(x + 12, y + 18, word, "#2a1400", 14, "start") + '<rect x="' + (x + 70) + '" y="' + (y + 4) + '" width="30" height="18" rx="9" fill="#fff"/>' + txt(x + 85, y + 18, val, "#2a1400", 13);
+const LFLOOR = line => '<rect x="8" y="6" width="304" height="158" rx="10" fill="#e9eef4"/><path d="' + line + '" fill="none" stroke="#111" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>';
+const LBOT = (lb, rb) => '<rect x="135" y="80" width="60" height="70" rx="10" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/><rect x="121" y="95" width="12" height="40" rx="4" fill="#333"/><rect x="197" y="95" width="12" height="40" rx="4" fill="#333"/>' +
+  '<circle cx="148" cy="76" r="7" fill="' + (lb ? "#111" : "#fff") + '" stroke="' + YL + '" stroke-width="3"/><circle cx="182" cy="76" r="7" fill="' + (rb ? "#111" : "#fff") + '" stroke="' + YL + '" stroke-width="3"/>' +
+  txt(118, 34, "Left sensor", DARK, 12, "end") + txt(202, 34, "Right sensor", DARK, 12, "start") + '<path d="M112 40L142 70M208 40L188 70" stroke="' + DARK + '" stroke-width="1.5"/>';
+const arcs = (cx, cy, a1, a2, col) => [40, 70, 100].map(r => { const p = a => [(cx + r * Math.cos(a * Math.PI / 180)).toFixed(1), (cy + r * Math.sin(a * Math.PI / 180)).toFixed(1)]; const [x1, y1] = p(a1), [x2, y2] = p(a2); return '<path d="M' + x1 + " " + y1 + "A" + r + " " + r + " 0 0 1 " + x2 + " " + y2 + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>'; }).join("");
+const sideBot = (x) => '<rect x="' + x + '" y="98" width="90" height="34" rx="8" fill="' + CY + '" fill-opacity=".2" stroke="' + CY + '" stroke-width="2.5"/><circle cx="' + (x + 20) + '" cy="131" r="9" fill="' + BG + '" stroke="' + INK + '" stroke-width="3"/><circle cx="' + (x + 70) + '" cy="131" r="9" fill="' + BG + '" stroke="' + INK + '" stroke-width="3"/><rect x="' + (x + 90) + '" y="104" width="14" height="14" rx="3" fill="' + YL + '"/>';
+const hexagon = (() => {
+  const v = k => { const a = Math.PI / 3 * k + Math.PI / 2; return [(160 + 60 * Math.cos(a)).toFixed(1), (88 + 60 * Math.sin(a)).toFixed(1)]; };
+  let s = "";
+  for (let k = 0; k < 6; k++) { const [x1, y1] = v(k), [x2, y2] = v(k + 1); s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (k < 3 ? CY : INK) + '" stroke-width="' + (k < 3 ? 4 : 2) + '"' + (k < 3 ? "" : ' stroke-dasharray="6 6"') + ' stroke-linecap="round"/>'; }
+  const [sx, sy] = v(0), [tx, ty] = v(3);
+  return s + '<circle cx="' + sx + '" cy="' + sy + '" r="8" fill="' + OR + '"/>' + txt(+sx + 14, +sy + 4, "start", OR, 12, "start") + '<circle cx="' + tx + '" cy="' + ty + '" r="5" fill="' + YL + '"/>' + txt(+tx + 14, +ty, "turn ?°", YL, 13, "start");
+})();
+const panel = (L, title, body, y) => txt(L + 75, y || 20, title, CY, 13) + body;
+
+Object.assign(PIC, {
+  // ---------- Class 4 ----------
+  "4-1": S("A torch circuit: battery, switch turned on, and a bulb that is not glowing",
+    W("M40 78V30H135M185 30H280V69M280 101V140H40V92") + BAT(40, 85) + SW(135, 30, true) + BULB(280, 85, false) +
+    txt(160, 55, "Switch ON", CY) + txt(258, 90, "Bulb", YL, 13, "end") + txt(70, 165, "Battery", YL)),
+  "4-3": S("Two switches side by side, each on its own path to the bulb",
+    W("M40 78V30H135M185 30H280V69M280 101V140H40V92M110 30V90H135M185 90H210V30") + BAT(40, 85) + SW(135, 30, false) + SW(135, 90, false) + BULB(280, 85, false) +
+    txt(160, 60, "Switch 1", CY) + txt(160, 118, "Switch 2", CY) + txt(258, 90, "Bulb", YL, 13, "end")),
+  "4-5": S("An LED joined one way glows; turned around it does not glow", (() => {
+    const led = (cx, longLeft, lit) => {
+      const lE = longLeft ? 118 : 106, rE = longLeft ? 106 : 118;
+      return (lit ? '<circle cx="' + cx + '" cy="58" r="26" fill="' + YL + '" opacity=".22"/>' : "") +
+        '<path d="M' + (cx - 14) + " 72V54A14 14 0 0 1 " + (cx + 14) + ' 54V72Z" fill="' + (lit ? YL : BG) + '" fill-opacity="' + (lit ? .8 : 1) + '" stroke="' + YL + '" stroke-width="2.5"/><rect x="' + (cx - 17) + '" y="72" width="34" height="6" rx="2" fill="' + YL + '"/>' +
+        '<path d="M' + (cx - 6) + " 78V" + lE + "V125H" + (cx - 25) + "V132M" + (cx + 6) + " 78V" + rE + "V125H" + (cx + 25) + 'V132" fill="none" stroke="' + INK + '" stroke-width="2.5"/>' +
+        '<rect x="' + (cx - 38) + '" y="132" width="76" height="20" rx="4" fill="' + BG + '" stroke="' + YL + '" stroke-width="2.5"/>' + txt(cx - 25, 147, "+", YL, 14) + txt(cx + 25, 147, "−", YL, 14);
+    };
+    return led(90, true, true) + led(230, false, false) + txt(90, 22, "Way 1: glows", YL, 13) + txt(230, 22, "Way 2: turned around", INK, 13);
+  })()),
+  "4-9": S("A battery with bulbs joined one after the other in one line",
+    W("M40 78V30H94M126 30H144M176 30H194M226 30H280V140H40V92") + BAT(40, 85) + BULB(110, 30, true) + BULB(160, 30, true) + BULB(210, 30, true) +
+    txt(165, 95, "Add more bulbs in the same line →", CY, 13)),
+  "4-10": S("A circuit with a gap, and four objects: ruler, eraser, spoon, paper",
+    W("M40 45V25H135M185 25H280V80H176M144 80H40V59") + BAT(40, 52) + BULB(160, 80, false) + '<circle cx="135" cy="25" r="5" fill="' + CY + '"/><circle cx="185" cy="25" r="5" fill="' + CY + '"/>' + txt(160, 15, "gap ?", YL, 15) +
+    '<rect x="20" y="108" width="70" height="18" fill="#7ec8e3" fill-opacity=".35" stroke="#7ec8e3" stroke-width="2"/>' + [26, 34, 42, 50, 58, 66, 74, 82].map(x => '<line x1="' + x + '" y1="108" x2="' + x + '" y2="114" stroke="#7ec8e3" stroke-width="1.5"/>').join("") +
+    '<rect x="105" y="106" width="44" height="22" rx="5" fill="' + PINK + '" fill-opacity=".5" stroke="' + PINK + '" stroke-width="2"/>' +
+    '<ellipse cx="180" cy="117" rx="13" ry="9" fill="#c9d3dd"/><rect x="191" y="114" width="36" height="6" rx="3" fill="#c9d3dd"/>' +
+    '<path d="M258 100H284L294 110V136H258Z" fill="#f4f1e8"/><path d="M284 100V110H294" fill="none" stroke="#aaa" stroke-width="1.5"/>' +
+    txt(55, 156, "Ruler", INK, 12) + txt(127, 156, "Eraser", INK, 12) + txt(207, 156, "Spoon", INK, 12) + txt(276, 156, "Paper", INK, 12)),
+  "4-11": S("A two-wheel robot seen from above: left motor stopped, right motor running",
+    RT(160, 95, "stop", "up") + txt(160, 48, "front", INK, 12) + txt(92, 100, "Left: STOP", RED, 13, "end") + txt(228, 100, "Right: RUN", YL, 13, "start")),
+  "4-16": S("A cat and ten steps in a line",
+    '<circle cx="40" cy="100" r="16" fill="' + OR + '" fill-opacity=".3" stroke="' + OR + '" stroke-width="2.5"/><path d="M28 90L30 74L40 86L50 74L52 90" fill="' + OR + '" fill-opacity=".3" stroke="' + OR + '" stroke-width="2.5" stroke-linejoin="round"/><circle cx="34" cy="98" r="2.5" fill="' + OR + '"/><circle cx="46" cy="98" r="2.5" fill="' + OR + '"/>' +
+    Array.from({ length: 10 }, (_, i) => '<circle cx="' + (75 + 23 * i) + '" cy="110" r="5" fill="' + CY + '"/>' + txt(75 + 23 * i, 132, i + 1, INK, 11)).join("") + txt(180, 60, "10 steps, one at a time", CY, 13)),
+  "4-21": S("A square drawn by moving and turning at each corner",
+    '<rect x="105" y="30" width="120" height="120" fill="none" stroke="' + CY + '" stroke-width="3" stroke-dasharray="8 6"/><path d="M99 96L105 86L111 96" fill="none" stroke="' + CY + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="105" cy="150" r="9" fill="' + OR + '"/>' + txt(92, 94, "move", CY, 12, "end") + '<path d="M105 46A16 16 0 0 1 121 30" fill="none" stroke="' + YL + '" stroke-width="3"/>' + txt(92, 26, "turn 90°", YL, 12, "end") + txt(90, 165, "start", OR, 12, "end")),
+  "4-24": S("Coding blocks: an empty repeat 3 block, with a jump block below it",
+    CB(40, 20, 200, "repeat", "3", 26) + BL(40, 96, 90, "jump", LOOK)),
+  "4-27": S("Coding blocks: if obstacle ahead then stop, else move forward",
+    '<rect x="30" y="14" width="260" height="26" rx="6" fill="' + CTRL + '"/><rect x="30" y="14" width="18" height="120" rx="4" fill="' + CTRL + '"/><rect x="30" y="66" width="120" height="26" rx="6" fill="' + CTRL + '"/><rect x="30" y="118" width="130" height="16" rx="6" fill="' + CTRL + '"/>' +
+    txt(40, 32, "if", "#2a1400", 14, "start") + '<rect x="62" y="18" width="140" height="18" rx="9" fill="' + SEN + '"/>' + txt(132, 31, "obstacle ahead?", "#fff", 12) + txt(210, 32, "then", "#2a1400", 14, "start") +
+    BL(48, 42, 100, "stop", MOT) + txt(40, 84, "else", "#2a1400", 14, "start") + BL(48, 94, 150, "move forward", MOT)),
+
+  // ---------- Class 5 ----------
+  "5-1": S("Three bulbs in one line; the middle bulb is replaced by a plain wire",
+    W("M40 78V30H74M106 30H130M190 30H214M246 30H280V140H40V92") + BAT(40, 85) + BULB(90, 30, true) + BULB(230, 30, true) +
+    '<circle cx="160" cy="30" r="16" fill="none" stroke="' + INK + '" stroke-width="1.5" stroke-dasharray="4 4" opacity=".6"/><line x1="130" y1="30" x2="190" y2="30" stroke="' + CY + '" stroke-width="5"/>' + txt(160, 62, "plain wire here", CY, 13)),
+  "5-2": S("Bulbs A and B side by side, with one main switch before both",
+    W("M40 78V30H65M115 30H194M226 30H270V140H40V92M150 30V90H194M226 90H270") + BAT(40, 85) + SW(65, 30, false) + BULB(210, 30, true, "A") + BULB(210, 90, true, "B") +
+    txt(90, 56, "Main switch", CY, 12)),
+  "5-3": S("Two switches in one line with a bulb: switch 1 is on, the bulb is off",
+    W("M40 78V30H95M145 30H175M225 30H280V69M280 101V140H40V92") + BAT(40, 85) + SW(95, 30, true) + SW(175, 30, false) + BULB(280, 85, false) +
+    txt(120, 55, "Switch 1: ON", CY, 12) + txt(200, 55, "Switch 2: ?", CY, 12) + txt(258, 90, "Bulb: off", YL, 12, "end")),
+  "5-6": S("A line-following robot seen from above: its left sensor is over the black line",
+    LFLOOR("M215 168L178 120L148 76L128 6") + LBOT(true, false)),
+  "5-8": S("A robot seen from above: left wheel turning backward, right wheel forward",
+    RT(160, 95, "down", "up") + txt(160, 48, "front", INK, 12) + txt(92, 93, "Left wheel", INK, 13, "end") + txt(92, 111, "backward", YL, 13, "end") + txt(228, 93, "Right wheel", INK, 13, "start") + txt(228, 111, "forward", YL, 13, "start")),
+  "5-12": S("A box with a push button under the lid, a buzzer and a battery inside",
+    '<rect x="80" y="70" width="160" height="80" fill="' + BG + '" stroke="' + OR + '" stroke-width="2.5"/><rect x="76" y="58" width="168" height="12" rx="3" fill="' + OR + '" fill-opacity=".5" stroke="' + OR + '" stroke-width="2"/><circle cx="78" cy="64" r="4" fill="' + OR + '"/>' +
+    '<rect x="196" y="76" width="22" height="10" fill="' + INK + '"/><rect x="203" y="70" width="8" height="6" fill="' + YL + '"/>' +
+    '<circle cx="120" cy="120" r="14" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/><circle cx="120" cy="120" r="5" fill="' + CY + '"/>' +
+    '<rect x="155" y="112" width="34" height="18" rx="3" fill="none" stroke="' + YL + '" stroke-width="2.5"/>' + txt(172, 126, "+ −", YL, 11) +
+    '<path d="M134 121H155M120 106V81H196M218 81H228V121H189" fill="none" stroke="' + INK + '" stroke-width="2"/>' +
+    txt(160, 50, "Lid", OR, 13) + txt(252, 85, "Button", YL, 13, "start") + txt(120, 146, "Buzzer", CY, 12)),
+  "5-13": S("Bar chart of readings 50, 48, 45, 41, 36, then a question mark", (() => {
+    const v = [50, 48, 45, 41, 36]; let s = "";
+    v.forEach((n, i) => { const x = 40 + i * 46, h = n * 2; s += '<rect x="' + x + '" y="' + (145 - h) + '" width="28" height="' + h + '" rx="3" fill="' + CY + '" fill-opacity=".55"/>' + txt(x + 14, 139 - h, n, CY, 12) + txt(x + 14, 162, (i + 1) + " s", INK, 11); });
+    return s + '<rect x="270" y="75" width="28" height="70" rx="3" fill="none" stroke="' + YL + '" stroke-width="2" stroke-dasharray="5 4"/>' + txt(284, 116, "?", YL, 20) + txt(284, 162, "6 s", INK, 11) + '<line x1="30" y1="145" x2="306" y2="145" stroke="' + INK + '" stroke-width="2"/>';
+  })()),
+  "5-17": S("A robot's path curving to the right instead of going straight",
+    '<line x1="160" y1="128" x2="160" y2="14" stroke="' + INK + '" stroke-width="2" stroke-dasharray="3 6"/><path d="M160 128Q166 60 262 20" fill="none" stroke="' + CY + '" stroke-width="3" stroke-dasharray="8 6"/>' +
+    '<rect x="148" y="128" width="24" height="32" rx="5" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/>' + txt(150, 30, "wanted path", INK, 12, "end") + txt(212, 92, "actual path", CY, 12, "start")),
+  "5-22": S("Coding blocks: set score to 0, then repeat 5: change score by 3, change score by minus 1",
+    BL(40, 10, 160, "set score to 0", VARC) + CB(40, 38, 230, "repeat", "5", 52) + BL(58, 66, 180, "change score by 3", VARC) + BL(58, 92, 188, "change score by -1", VARC)),
+  "5-24": S("Coding blocks: repeat 3, inside it move 10 steps and repeat 2 jump",
+    CB(30, 10, 240, "repeat", "3", 96) + BL(48, 38, 150, "move 10 steps", MOT) + CB(48, 64, 180, "repeat", "2", 26) + BL(66, 92, 80, "jump", LOOK)),
+  "5-29": S("A robot 32 centimetres from a wall, with a stop line 10 centimetres from the wall", (() => {
+    let t = ""; for (let k = 0; k <= 6; k++) { const x = (285 - k * 17.35).toFixed(1); t += '<line x1="' + x + '" y1="140" x2="' + x + '" y2="147" stroke="' + INK + '" stroke-width="1.5"/>'; }
+    return '<line x1="0" y1="140" x2="320" y2="140" stroke="' + INK + '" stroke-width="3"/>' + t + '<rect x="285" y="40" width="22" height="100" fill="' + OR + '" fill-opacity=".35" stroke="' + OR + '" stroke-width="2.5"/>' + sideBot(70) +
+      '<path d="M174 70H285M174 63V77M285 63V77" stroke="' + CY + '" stroke-width="2"/>' + txt(229, 62, "32 cm", CY, 13) +
+      '<line x1="250" y1="80" x2="250" y2="140" stroke="' + YL + '" stroke-width="2" stroke-dasharray="5 4"/>' + txt(250, 162, "stop line: 10 cm", YL, 12);
+  })()),
+  "5-31": S("Coding blocks: repeat 3, inside repeat 4, inside repeat 2, inside clap",
+    CB(20, 6, 260, "repeat", "3", 114) + CB(38, 34, 220, "repeat", "4", 70) + CB(56, 62, 180, "repeat", "2", 26) + BL(74, 90, 90, "clap", LOOK)),
+  "5-32": S("A six-sided shape, half drawn, with a turn marked at a corner", hexagon),
+  "5-34": S("A number line where the score jumps by 3: 0, 3, 6, 9, 12, with a flag at 10", (() => {
+    const X = v => 30 + v * 18; let s = '<line x1="30" y1="120" x2="300" y2="120" stroke="' + INK + '" stroke-width="2"/>';
+    for (let v = 0; v <= 15; v++) s += '<line x1="' + X(v) + '" y1="116" x2="' + X(v) + '" y2="124" stroke="' + INK + '" stroke-width="1.5"/>' + (v % 3 === 0 || v === 10 ? txt(X(v), 140, v, v === 10 ? YL : INK, 12) : "");
+    for (let v = 0; v < 12; v += 3) s += '<path d="M' + X(v) + " 118Q" + X(v + 1.5) + " 84 " + X(v + 3) + ' 118" fill="none" stroke="' + CY + '" stroke-width="2.5"/>' + txt(X(v + 1.5), 94, "+3", CY, 12);
+    return s + '<line x1="' + X(10) + '" y1="120" x2="' + X(10) + '" y2="54" stroke="' + YL + '" stroke-width="2"/><polygon points="' + X(10) + ",54 " + (X(10) + 28) + ",61 " + X(10) + ',68" fill="' + YL + '"/>' + txt(X(10) + 32, 66, "win at 10?", YL, 12, "start");
+  })()),
+
+  // ---------- Class 9 ----------
+  "9-1": S("Two LED circuits: A has the resistor before the LED, B has it after", (() => {
+    const p = (L, resFirst) => resFirst
+      ? W("M" + (L + 15) + " 78V40H" + (L + 25) + "M" + (L + 69) + " 40H" + (L + 85) + "M" + (L + 115) + " 40H" + (L + 135) + "V130H" + (L + 15) + "V92") + RES(L + 25, 40) + LED(L + 85, 40, YL, true) + BAT(L + 15, 85)
+      : W("M" + (L + 15) + " 78V40H" + (L + 25) + "M" + (L + 55) + " 40H" + (L + 71) + "M" + (L + 115) + " 40H" + (L + 135) + "V130H" + (L + 15) + "V92") + LED(L + 25, 40, YL, true) + RES(L + 71, 40) + BAT(L + 15, 85);
+    return panel(12, "A: resistor first", p(12, true), 156) + panel(165, "B: LED first", p(165, false), 156);
+  })()),
+  "9-2": S("Two identical bulbs joined in series, and the same two joined in parallel", (() => {
+    const ser = L => W("M" + (L + 15) + " 78V40H" + (L + 44) + "M" + (L + 76) + " 40H" + (L + 84) + "M" + (L + 116) + " 40H" + (L + 135) + "V130H" + (L + 15) + "V92") + BULB(L + 60, 40, false) + BULB(L + 100, 40, false) + BAT(L + 15, 85);
+    const par = L => W("M" + (L + 15) + " 78V40H" + (L + 64) + "M" + (L + 96) + " 40H" + (L + 135) + "V130H" + (L + 15) + "V92M" + (L + 45) + " 40V95H" + (L + 64) + "M" + (L + 96) + " 95H" + (L + 125) + "V40") + BULB(L + 80, 40, false) + BULB(L + 80, 95, false) + BAT(L + 15, 85);
+    return panel(12, "Series", ser(12), 156) + panel(165, "Parallel", par(165), 156);
+  })()),
+  "9-6": S("An ultrasonic sensor sending sound toward a hard wall and a soft cushion",
+    '<rect x="14" y="62" width="30" height="46" rx="5" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/><circle cx="29" cy="74" r="6" fill="none" stroke="' + CY + '" stroke-width="2"/><circle cx="29" cy="96" r="6" fill="none" stroke="' + CY + '" stroke-width="2"/>' +
+    arcs(44, 85, -34, -12, CY) + arcs(44, 85, 12, 34, CY) +
+    '<rect x="262" y="14" width="22" height="66" fill="' + OR + '" fill-opacity=".4" stroke="' + OR + '" stroke-width="2.5"/><rect x="248" y="102" width="58" height="46" rx="18" fill="' + PINK + '" fill-opacity=".45" stroke="' + PINK + '" stroke-width="2.5"/>' +
+    txt(254, 50, "Hard wall", OR, 13, "end") + txt(242, 130, "Soft cushion", PINK, 13, "end") + txt(29, 128, "Sensor", CY, 12)),
+  "9-7": S("An ultrasonic sensor aimed at a smooth wall that is at a sharp angle",
+    '<line x1="190" y1="15" x2="305" y2="95" stroke="' + OR + '" stroke-width="8" stroke-linecap="round"/><g transform="rotate(-21 50 128)"><rect x="30" y="116" width="40" height="24" rx="4" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/></g>' +
+    '<line x1="72" y1="114" x2="240" y2="50" stroke="' + CY + '" stroke-width="2.5" stroke-dasharray="7 6"/>' + txt(300, 125, "Smooth wall", OR, 13, "end") + txt(50, 162, "Sensor", CY, 12)),
+  "9-11": S("Two equal resistors in series across 10 volts, with the middle point marked",
+    txt(160, 16, "+10 V", YL, 14) + '<path d="M160 20V30M160 74V96M160 140V150" stroke="' + INK + '" stroke-width="3"/>' + RESV(160, 30) + RESV(160, 96) +
+    '<circle cx="160" cy="85" r="5" fill="' + YL + '"/>' + txt(176, 90, "? V", YL, 15, "start") + txt(140, 57, "R", OR, 14, "end") + txt(140, 123, "R", OR, 14, "end") + txt(160, 166, "0 V", INK, 13)),
+  "9-12": S("A voltage divider: LDR on top joined to plus, fixed resistor below, middle point marked",
+    txt(160, 16, "+5 V", YL, 14) + '<path d="M160 20V30M160 74V96M160 140V150" stroke="' + INK + '" stroke-width="3"/>' + RESV(160, 30) + '<circle cx="160" cy="52" r="20" fill="none" stroke="' + OR + '" stroke-width="2"/>' + RESV(160, 96) +
+    '<path d="M106 26L132 42M126 42L132 42L129 36M100 44L126 58M120 58L126 58L123 52" fill="none" stroke="' + YL + '" stroke-width="2" stroke-linecap="round"/>' +
+    '<circle cx="160" cy="85" r="5" fill="' + YL + '"/>' + txt(176, 90, "middle voltage", YL, 13, "start") + txt(190, 56, "LDR", OR, 13, "start") + txt(176, 122, "fixed", OR, 13, "start") + txt(160, 166, "0 V", INK, 13)),
+  "9-16": S("A push button joined between 5 volts and an Arduino input pin, with nothing else",
+    '<rect x="15" y="45" width="110" height="80" rx="8" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/>' + txt(70, 92, "Arduino", CY, 14) +
+    '<circle cx="125" cy="70" r="4" fill="' + YL + '"/>' + txt(118, 74, "pin 2", YL, 12, "end") + W("M125 70H170M220 70H262V40") + SW(170, 70, false) + txt(262, 32, "5 V", YL, 13) + txt(195, 100, "button", CY, 12)),
+  "9-18": S("A 100 RPM motor driving a 10-tooth gear, which turns a 30-tooth gear",
+    '<rect x="14" y="62" width="50" height="40" rx="6" fill="' + BG + '" stroke="' + INK + '" stroke-width="2.5"/><line x1="64" y1="82" x2="110" y2="82" stroke="' + INK + '" stroke-width="4"/>' +
+    gear(110, 82, 18, 10, CY) + gear(189, 82, 54, 30, YL) + txt(39, 122, "Motor", INK, 12) + txt(39, 138, "100 RPM", INK, 12) + txt(110, 124, "10 teeth", CY, 12) + txt(189, 163, "30 teeth", YL, 12)),
+  "9-19": S("A robot arm holding a load: folded close to the joint, and stretched far out",
+    panel(0, "Folded", '<rect x="25" y="130" width="40" height="20" rx="3" fill="' + OR + '"/><circle cx="45" cy="130" r="7" fill="' + YL + '"/><line x1="45" y1="130" x2="85" y2="95" stroke="' + CY + '" stroke-width="8" stroke-linecap="round"/><rect x="76" y="78" width="24" height="18" rx="2" fill="' + YL + '"/>') +
+    panel(165, "Stretched out", '<rect x="175" y="130" width="40" height="20" rx="3" fill="' + OR + '"/><circle cx="195" cy="130" r="7" fill="' + YL + '"/><line x1="195" y1="130" x2="290" y2="118" stroke="' + CY + '" stroke-width="8" stroke-linecap="round"/><rect x="280" y="100" width="24" height="18" rx="2" fill="' + YL + '"/>') +
+    txt(45, 164, "servo", OR, 12) + txt(195, 164, "servo", OR, 12)),
+  "9-23": S("A red LED and a blue LED in parallel after one shared resistor; only red glows",
+    W("M40 78V40H60M104 40H180M210 40H250V140H40V92M140 40V100H180M210 100H250") + BAT(40, 85) + RES(60, 40) + LED(180, 40, RED, true) + LED(180, 100, BLU, false) +
+    txt(82, 64, "one resistor", OR, 12) + txt(195, 66, "red", RED, 12) + txt(195, 126, "blue", BLU, 12)),
+  "9-34": S("Flowchart: is distance less than 50? yes: slow. No: is distance less than 20? yes: stop",
+    '<polygon points="20,38 100,14 180,38 100,62" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/>' + txt(100, 43, "distance &lt; 50 ?", CY, 12) +
+    '<polygon points="20,115 100,91 180,115 100,139" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/>' + txt(100, 120, "distance &lt; 20 ?", CY, 12) +
+    '<path d="M180 38H213M206 33L213 38L206 43M180 115H213M206 110L213 115L206 120M100 62V89M95 82L100 89L105 82" fill="none" stroke="' + INK + '" stroke-width="2"/>' +
+    '<rect x="215" y="24" width="80" height="28" rx="6" fill="' + YL + '" fill-opacity=".25" stroke="' + YL + '" stroke-width="2"/>' + txt(255, 43, "slow", YL, 13) +
+    '<rect x="215" y="101" width="80" height="28" rx="6" fill="' + RED + '" fill-opacity=".25" stroke="' + RED + '" stroke-width="2"/>' + txt(255, 120, "stop", RED, 13) +
+    txt(196, 32, "yes", INK, 11) + txt(196, 109, "yes", INK, 11) + txt(112, 80, "no", INK, 11, "start") + txt(100, 162, "first check", INK, 11) ),
+  "9-50": S("A line-following robot with two sensors, the black line running between them",
+    LFLOOR("M165 6V164") + LBOT(false, false))
+});
+
 const $ = id => document.getElementById(id);
 const L = "abcd";
 const KEY = "aerobotix-logic-test";
