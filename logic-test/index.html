@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071325">
+<title>Aerobotix Logic Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#071325;--card:#0f2138;--line:#1f3a5c;--ink:#eef6ff;--dim:#9db4cf;--cyan:#4fe0ff;--pick:#ffd23f;--bad:#ff6b6b;
+ --head:"Chakra Petch",system-ui,sans-serif;--body:"Nunito Sans",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:24px max(5vw,16px,env(safe-area-inset-right,0px)) 120px max(5vw,16px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--head);line-height:1.1;margin:0}
+h1{font-size:clamp(32px,7vw,46px)}
+h2{font-size:24px;margin:36px 0 14px;color:var(--cyan)}
+.brand{font-family:var(--head);color:var(--cyan);font-size:15px;margin-bottom:10px}
+.lead{color:var(--dim);margin:12px 0 26px}
+label.f{display:block;font-weight:700;margin:18px 0 8px}
+input[type=text],textarea{width:100%;font:16px var(--body);color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.classes button{font:700 20px var(--head);padding:18px 8px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.classes button.on{border-color:var(--pick);background:#2b2a12;color:var(--pick)}
+.big{display:block;width:100%;margin-top:28px;font:700 20px var(--head);padding:18px;border:0;border-radius:14px;background:var(--cyan);color:#04121f;cursor:pointer}
+.big:disabled{opacity:.4;cursor:not-allowed}
+.err{color:var(--bad);font-weight:700;margin-top:10px;min-height:1.5em}
+.bar{position:sticky;top:0;z-index:5;background:rgba(7,19,37,.96);border-bottom:1px solid var(--line);padding:12px max(5vw,16px);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar b{font-family:var(--head)}
+.timer{font:700 20px var(--head);color:var(--pick)}
+.timer.low{color:var(--bad)}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex-basis:100%}
+.prog i{display:block;height:100%;width:0;background:var(--cyan);transition:width .2s}
+.q{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.q.miss{border-color:var(--bad)}
+.q p{margin:0 0 12px;font-weight:600}
+.q p span{color:var(--cyan);font-family:var(--head);margin-right:6px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:center;min-height:48px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;cursor:pointer;background:#0a1a2e}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .l{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--dim);display:grid;place-items:center;font:700 14px var(--head);color:var(--dim)}
+.opt.on{border-color:var(--pick);background:#2b2a12}
+.opt.on .l{background:var(--pick);border-color:var(--pick);color:#1d1a00}
+.opt:has(input:focus-visible){outline:3px solid var(--cyan)}
+.note{color:var(--dim);font-size:15px}
+.done{text-align:center;padding-top:40px}
+.score{font:700 clamp(56px,16vw,96px) var(--head);color:var(--pick);margin:18px 0 4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px;z-index:9}
+.modal div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:24px;max-width:420px}
+.row{display:flex;gap:10px;margin-top:18px}
+.row button{flex:1;font:700 17px var(--head);padding:14px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.row button.go{background:var(--cyan);border-color:var(--cyan);color:#04121f}
+</style>
+</head>
+<body>
+
+<section id="start" class="wrap">
+  <div class="brand">Aerobotix Edtech Institute</div>
+  <h1>Logic test</h1>
+  <p class="lead">Think, don't just remember. Read each question and tap the best answer. You have 90 minutes.</p>
+  <form id="sf">
+    <label class="f" for="nm">Your full name</label>
+    <input type="text" id="nm" autocomplete="name" maxlength="60" placeholder="Type your name">
+    <label class="f">Your class</label>
+    <div class="classes" id="cls">
+      <button type="button" data-c="4">Class 4</button>
+      <button type="button" data-c="5">Class 5</button>
+      <button type="button" data-c="9">Class 9</button>
+    </div>
+    <div class="err" id="serr"></div>
+    <button class="big" type="submit">Start test</button>
+  </form>
+</section>
+
+<section id="test" hidden>
+  <div class="bar">
+    <b id="who"></b>
+    <span class="timer" id="tm">90:00</span>
+    <span class="note" id="cnt"></span>
+    <div class="prog"><i id="pg"></i></div>
+  </div>
+  <div class="wrap">
+    <div id="qs"></div>
+    <button class="big" id="fin" type="button">Final submit</button>
+    <p class="note" style="text-align:center">Check your answers before you submit. You cannot change them after.</p>
+  </div>
+</section>
+
+<section id="done" class="wrap done" hidden>
+  <div class="brand">Aerobotix Edtech Institute</div>
+  <h1>Test submitted</h1>
+  <p class="lead" id="dn"></p>
+  <div class="score" id="sc"></div>
+  <p id="sct"></p>
+  <p class="note" id="st"></p>
+  <button class="big" id="again" type="button" style="background:transparent;color:var(--cyan);border:2px solid var(--line)">Start a new test for another student</button>
+</section>
+
+<div class="modal" id="cf" hidden><div>
+  <h3>Submit your test?</h3>
+  <p id="cfm"></p>
+  <div class="row"><button type="button" id="no">Go back</button><button type="button" class="go" id="yes">Submit</button></div>
+</div></div>
+
+<script>
+{
+// Paste the Apps Script web app URL here after deploying it (see apps-script.gs).
+const SCRIPT_URL = "";
+const MINUTES = 90;
+
+// Each question: [text, [options], index of correct option]. Written questions: [text, null].
+const T = {
+4: [
+ ["Part A: Electronics thinking"],
+ ["A torch has a battery, a switch and a bulb. The switch is ON but the bulb does not glow. What should you check first?",["The colour of the torch","Whether the battery is dead","The size of the switch","The room light"],1],
+ ["Two switches are joined one after the other to one bulb. When will the bulb glow?",["When any one switch is ON","When both are OFF","Only when both switches are ON","Never"],2],
+ ["Two switches are joined side by side, so each switch can complete the path on its own. When will the bulb glow?",["When at least one is ON","Only when both are ON","Only when both are OFF","Never"],0],
+ ["Your toy car runs slower today than yesterday. Nothing is broken. What has most likely changed?",["The wheels got bigger","The floor got shorter","The car got lighter","The battery is getting weak"],3],
+ ["An LED glows when joined one way, but not when you turn it around. What does this tell you?",["The LED works only one way round","The LED is broken","The battery is empty","The wire is too long"],0],
+ ["A fan should turn ON by itself when the room gets hot. What must the circuit be able to feel?",["Light","Heat","Sound","Colour"],1],
+ ["A night lamp should turn ON by itself when it gets dark. What must it be able to feel?",["Light","Heat","Sound","Smell"],0],
+ ["A buzzer beeps all the time, even when nobody presses its button. What is most likely wrong?",["The buzzer is too loud","The battery is new","The room is quiet","The button is stuck or the wires skip the button"],3],
+ ["You keep adding more bulbs in one line to the same battery. What happens to the bulbs?",["They get dimmer","They get brighter","Nothing changes","They change colour"],0],
+ ["There is a gap in a circuit. Which object, placed in the gap, will make the bulb glow?",["Plastic ruler","Rubber eraser","Steel spoon","Paper"],2],
+ ["A robot has two wheels. The left motor stops but the right motor keeps running. Which way does the robot go?",["Straight","Turns right","Goes backward","Turns left"],3],
+ ["A doorbell should ring only when someone presses the button. Where must the button be?",["Not joined to anything","Stuck on top of the bell","In the path of the wire between battery and bell","Inside the battery"],2],
+ ["A resistor makes an LED less bright. If you use a resistor with a bigger value, the LED will be:",["Brighter","Dimmer","The same","A different colour"],1],
+ ["An obstacle-avoiding robot keeps bumping into the wall. Its sensor is pointing at the floor. What is the problem?",["The wheels are too small","The wall is too big","The sensor is looking the wrong way","The battery is too new"],2],
+ ["Your robot's battery runs out very quickly. Write one idea to make it last longer.",null],
+ ["Part B: Coding thinking"],
+ ["A cat should walk 10 steps, one step at a time. What is the smarter way?",["Put one move block inside a repeat 10","Put 10 move blocks","Use a turn block","Use a wait block"],0],
+ ["The cat should say \"Ouch\" only when it touches the wall. Which idea do you need?",["Repeat","Wait","Forever","If"],3],
+ ["A light should keep blinking and never stop. Which idea do you need?",["If","Repeat 2","Forever","Stop"],2],
+ ["Put the steps for brushing teeth in order: A) Rinse your mouth  B) Put paste on the brush  C) Brush  D) Pick up the brush",["A, B, C, D","D, B, C, A","B, D, A, C","C, A, D, B"],1],
+ ["Inside a repeat 5, the cat moves 10 steps each time. How far does it go in total?",["15","10","50","5"],2],
+ ["To draw a square, the cat does \"move, then turn 90\". How many times must this repeat?",["2","3","6","4"],3],
+ ["\"If it is raining, take an umbrella. Else, wear a cap.\" Today is sunny. What do you do?",["Wear a cap","Take an umbrella","Both","Stay home"],0],
+ ["A game says \"You win\" if the score reaches 10. Your score is 7. Will it say \"You win\"?",["Yes","No"],1],
+ ["The cat should jump 3 times, but it jumps only once. The jump block is placed below the repeat 3, not inside it. What is wrong?",["The repeat should be 1","The cat is too heavy","The jump block is outside the loop","Nothing is wrong"],2],
+ ["Which of these needs a loop?",["Saying hello once","Opening a door once","Switching on a light once","Clapping 20 times"],3],
+ ["A box called \"apples\" starts at 0. Each time you catch an apple, add 1. You catch 6 apples. What is in the box?",["6","0","1","7"],0],
+ ["\"If there is an obstacle, stop. Else, move forward.\" There is a wall in front. What does the robot do?",["Move forward","Jump","Stop","Turn around"],2],
+ ["Repeat 4 times: [ repeat 2 times: clap ]. How many claps in total?",["6","4","2","8"],3],
+ ["In a blinking light program, why do we put \"wait 1 second\" after ON and after OFF?",["To save the battery","So our eyes can see it turn ON and OFF","To make the light bigger","No reason"],1],
+ ["In your own words, write the steps for a robot to go forward until it sees a wall, then turn.",null]
+],
+5: [
+ ["Part A: Electronics thinking"],
+ ["Two identical bulbs are joined one after the other to a battery. One bulb alone is joined to the same kind of battery. Which glows brighter?",["The single bulb","Each of the two bulbs","All the same","None glow"],0],
+ ["In a string of festival lights joined one after the other, one bulb breaks. What happens?",["Only that bulb goes off","The others get brighter","All the bulbs go off","Nothing"],2],
+ ["At home, one bulb fuses but all the other bulbs stay on. So the home bulbs must be joined:",["One after the other","Not joined at all","To different batteries","Side by side, each with its own path"],3],
+ ["An LED joined straight to a 9V battery burns out. Adding a resistor fixes it. What job is the resistor doing?",["Making more electricity","Holding back the flow so the LED is safe","Changing the LED colour","Storing electricity"],1],
+ ["A robot must follow a black line on a white floor. What must its sensor tell apart?",["Dark and light","Hot and cold","Loud and quiet","Wet and dry"],0],
+ ["A distance sensor shows 100 cm, then 50 cm, then 20 cm. What is happening?",["The object is moving away","The object is not moving","The object is coming closer","The sensor is off"],2],
+ ["A plant watering system should switch the pump ON when the soil is:",["Wet","Hot","Dark","Dry"],3],
+ ["A motor spins the wrong way. What is the easiest fix?",["Buy a new motor","Swap its two wires","Use a bigger wheel","Add another battery"],1],
+ ["The left motor goes forward and the right motor goes backward. What does the robot do?",["Spins on the spot toward the right","Goes straight","Spins toward the left","Stops"],0],
+ ["A small fan spins faster with two batteries in a line than with one. Why?",["The batteries are heavier","The fan got smaller","Two batteries give a stronger push","The wire got shorter"],2],
+ ["A doorbell needs a push button, but a room light needs a switch. Why?",["The bell should ring only while pressed; the light should stay on","Buttons are cheaper","Switches are louder","No reason"],0],
+ ["A light sensor gives a high number in daylight and a low number at night. The lamp should be ON at night. Which rule is right?",["ON when the number is high","Always ON","Never ON","ON when the number is low"],3],
+ ["A small gear turns a big gear. The big gear turns:",["Faster","At the same speed","Slower","It does not turn"],2],
+ ["An LED and a buzzer are joined side by side after one button. You press the button. What happens?",["Only the LED works","Only the buzzer works","Neither works","Both work"],3],
+ ["A wire joins the + of a battery straight to its − with nothing in between. What happens?",["The battery gets hot and drains fast, which is dangerous","Nothing","The battery charges","A bulb lights"],0],
+ ["A sensor gives these readings: 30, 31, 90, 30, 32. The 90 is most likely:",["The real value","A mistake or glitch","The average","The lowest value"],1],
+ ["A robot runs 1 hour on full batteries. The batteries are now half used. About how long will it run?",["2 hours","1 hour","30 minutes","5 minutes"],2],
+ ["An obstacle robot keeps stopping even when nothing is in front. Which is a likely reason?",["The wheels are clean","The room is big","The battery is full","The sensor is seeing the floor, or a wire is loose"],3],
+ ["The left wheel of a robot is slipping. What will the robot do when told to go straight?",["Go perfectly straight","Drift toward the left","Go backward","Jump"],1],
+ ["Design an alarm that beeps when someone opens a box. Which parts would you use and how would it work?",null],
+ ["Part B: Coding thinking"],
+ ["You want to print the 5 times table up to 50. How many times does the loop repeat?",["5","50","1","10"],3],
+ ["In a game you get 1 point for each apple, and the game ends when lives reach 0. Which part is the check?",["Checking if lives equal 0","Catching apples again and again","Moving the basket","Starting the game"],0],
+ ["Score starts at 0. Repeat 5 times: add 2 to score. What is the score at the end?",["7","5","10","2"],2],
+ ["Score starts at 10. Repeat 3 times: take away 2. What is the score at the end?",["4","6","8","7"],0],
+ ["\"If temperature is more than 30, fan ON. Else, fan OFF.\" The temperature is 25. What happens?",["Fan ON","Fan OFF","Fan half ON","Error"],1],
+ ["A door opens only if the card is right AND it is daytime. The card is right, but it is night. Does it open?",["Yes","No"],1],
+ ["An alarm rings if there is smoke OR fire. There is smoke but no fire. Does it ring?",["Yes","No"],0],
+ ["\"Repeat until distance is less than 10: move forward.\" When does the robot stop?",["After 10 steps","Never","When something is closer than 10","Right away"],2],
+ ["A robot must keep checking its sensor the whole time it is switched on. Which is better?",["Repeat 10","No loop","Repeat 1","Forever"],3],
+ ["A blinking LED program says: ON, OFF, again and again. But the LED just looks ON all the time. What is missing?",["Another LED","A bigger battery","A wait after ON and after OFF","An if block"],2],
+ ["Repeat 3 times: [ repeat 4 times: clap ]. How many claps?",["12","7","34","4"],0],
+ ["To draw a triangle, the sprite does \"move, then turn\". How many times does it repeat?",["4","6","2","3"],3],
+ ["x starts at 1. Repeat 4 times: x = x × 2. What is x at the end?",["8","4","16","9"],2],
+ ["Which of these needs an \"if\"?",["Jumping 5 times","Stopping only when there is an obstacle","Drawing a square","Counting 1 to 10"],1],
+ ["Put the robot arm steps in order: A) Close the claw  B) Move to the object  C) Lift the arm  D) Open the claw  E) Lower the arm",["A, B, C, D, E","B, D, E, A, C","D, B, A, E, C","B, A, D, C, E"],1],
+ ["A game must remember how many lives are left. What do you need?",["A loop","A wait block","A new sprite","A variable"],3],
+ ["A number counts from 1 to 10. Inside the loop: if the number is even, say it. How many numbers are said?",["10","4","5","6"],2],
+ ["In a game, the score keeps going up while the basket touches one apple, so one apple gives 50 points. What is the fix?",["Make the apple bigger","Hide the apple right after it is caught","Remove the score","Use forever"],1],
+ ["Total starts at 0. Add the numbers 1, 2, 3, 4 and 5 to it one by one in a loop. What is the total?",["15","5","10","20"],0],
+ ["In your own words, write the steps for a traffic light that keeps going red, green, yellow, forever.",null]
+],
+9: [
+ ["Part A: Electronics thinking"],
+ ["In a simple LED circuit, does it matter if the resistor is placed before the LED or after it?",["Yes, it must be before","Yes, it must be after","No, the same current flows through both","Only for red LEDs"],2],
+ ["Two identical bulbs on the same battery: once joined in series, once in parallel. When are they brighter?",["Series","Same both ways","Neither glows","Parallel"],3],
+ ["An LED needs 2 V and 20 mA. The supply is 5 V. Which resistor fits best?",["150 Ω","15 Ω","1500 Ω","250 Ω"],0],
+ ["You only have 100 Ω resistors but need 50 Ω. What do you do?",["Two in series","Cut one in half","Two in parallel","It is impossible"],2],
+ ["Using the same 100 Ω resistors, how do you make 300 Ω?",["Three in series","Three in parallel","Two in series","Four in parallel"],0],
+ ["An ultrasonic sensor detects a wall easily but misses a soft cushion. Why?",["The cushion is too close","The cushion is too colourful","Cushions are invisible to sensors","The soft surface swallows the sound, so the echo is weak"],3],
+ ["The same sensor gives wrong readings when it faces a smooth wall at a sharp angle. Why?",["The wall is too hard","The sensor overheats","The sound bounces away instead of coming back","The battery is low"],2],
+ ["An IR line sensor works well indoors but fails in bright sunlight. Why?",["The floor gets hot","Sunlight also contains infrared, which confuses the sensor","The line fades","The robot moves slower outside"],1],
+ ["The Arduino keeps restarting every time the motors start. Both run on the same battery. What is the most likely cause?",["The code is wrong","The motors pull a big current, so the voltage dips","The wheels are too big","The USB cable is long"],1],
+ ["Why do we use a motor driver instead of joining a motor straight to an Arduino pin?",["The motor is too small","It looks neater","Motors work only with drivers by law","The pin cannot give enough current for the motor"],3],
+ ["Two equal resistors are joined in series across 10 V. What is the voltage at the point between them?",["10 V","0 V","5 V","2.5 V"],2],
+ ["An LDR is the top resistor of a divider (joined to +), with a fixed resistor below it. As light increases, the LDR's resistance falls. The middle voltage will:",["Rise","Fall","Stay the same","Become zero"],0],
+ ["A battery is rated 2000 mAh. The robot draws 500 mA. About how long will it run?",["2 hours","4 hours","1 hour","10 hours"],1],
+ ["Two 1.5 V cells are joined in parallel. Compared with one cell, you get:",["3 V","1.5 V that lasts longer","0.75 V","1.5 V that runs out faster"],1],
+ ["Sensor readings are 30, 31, 90, 30, 32. What is a sensible way for the program to handle this?",["Trust the 90","Switch the sensor off","Only use the first reading","Average several readings or ignore sudden jumps"],3],
+ ["A button input reads random HIGH and LOW even when nobody touches it. What is the fix?",["A bigger button","A faster Arduino","A pull-up or pull-down resistor","Longer wires"],2],
+ ["Four servos run from the Arduino's 5 V pin and shake when they all move together. Why?",["Not enough current for all of them","The servos are too light","The code is too short","The room is cold"],0],
+ ["A motor turns at 100 RPM and drives a 10-tooth gear, which turns a 30-tooth gear. About how fast does the big gear turn?",["300 RPM","About 33 RPM","100 RPM","10 RPM"],1],
+ ["A robot arm can lift an object when folded but not when fully stretched out. Why?",["The load is farther from the joint, so the motor needs more turning force","The object gets heavier","The servo gets tired","Gravity is stronger far away"],0],
+ ["An LED is switched ON for 1 ms and OFF for 3 ms, again and again, very fast. How bright does it look?",["Full brightness","About half","About a quarter","Off"],2],
+ ["Why is a fuse joined in series with the circuit, not in parallel?",["It looks better","It is cheaper","Parallel would make it brighter","So that when it melts, it breaks the whole path"],3],
+ ["A flood alarm gives \"warning\" at a reading of 600 and \"danger\" at 800. The reading is 700. What should it show?",["Safe","Warning","Danger","Error"],1],
+ ["A red LED and a blue LED are joined in parallel with one shared resistor. Only the red one glows. Why?",["The blue LED is broken","Blue LEDs need AC","The red LED needs less voltage, so it takes the current first","The resistor is red"],2],
+ ["Both motors get the same speed value, but the robot drifts left. What is the best fix?",["Slightly lower the right motor's speed value in code","Buy a new robot","Remove a wheel","Use a bigger battery"],0],
+ ["An automatic street light keeps flickering ON and OFF at dusk, when the light is right at the limit. Suggest a way to stop this.",null],
+ ["Part B: Coding thinking"],
+ ["You want to add all the numbers from 1 to 100. What is the result?",["100","1000","5050","10100"],2],
+ ["You want to print only the even numbers from 1 to 20. What goes inside the loop?",["A check: if the number divided by 2 leaves no remainder","Another loop","A wait","Nothing"],0],
+ ["A robot moves forward until it sees an obstacle. Which loop fits?",["A loop that runs a fixed number of times","No loop","A loop that runs once","A loop that runs until a condition becomes true"],3],
+ ["A loop counts from 1 to 10 in steps of 3. Which values does it give?",["1, 4, 7, 10","1, 3, 6, 9","3, 6, 9","1, 4, 7"],0],
+ ["x = 0. For i from 1 to 5: x = x + (i × i). What is x?",["15","25","55","30"],2],
+ ["An outer loop runs 3 times; inside it, an inner loop runs 4 times and prints a line. How many lines?",["7","34","3","12"],3],
+ ["To find the biggest number in [4, 9, 2, 7], what is the right idea?",["Pick the last one","Add them all","Keep a \"biggest so far\" and compare each number with it","Pick the first one"],2],
+ ["if distance < 20: stop; else if distance < 50: slow; else: fast. The distance is 35. What happens?",["Stop","Slow","Fast","Nothing"],1],
+ ["Someone wrote: if distance < 50: slow; else if distance < 20: stop. At 10 cm, what does the robot do?",["Slow, and it never stops, because the first check catches it","Stop","Fast","Reverse"],0],
+ ["Grades: 90 and above A, 75 and above B, 60 and above C, else D. Marks = 75. Which grade?",["A","B","C","D"],1],
+ ["count = 0. While count < 5: count = count + 2. What is count at the end?",["5","4","8","6"],3],
+ ["x = 1. While x < 10: print x. Nothing inside the loop changes x. What happens?",["Prints 1 to 9","Prints nothing","Prints 1 forever and never ends","Prints 10"],2],
+ ["Fan ON if temperature > 30 AND someone is in the room. Temperature is 32 and nobody is in the room. Fan?",["ON","OFF"],1],
+ ["An alarm should beep when the door is NOT closed. The door is closed. Does it beep?",["Yes","No"],1],
+ ["To check if a number is prime, you try dividing it by 2, 3, 4 and so on. What structure fits best?",["Only an if","Only a loop with nothing inside","A loop with an if inside that stops as soon as a divisor is found","A wait block"],2],
+ ["In Arduino, where should \"set pin 13 as OUTPUT\" go?",["In setup(), because it is needed only once","In loop(), so it repeats","Anywhere","Not needed"],0],
+ ["loop() has: LED HIGH, then LED LOW, with no delay. What does the LED look like?",["Clearly blinking","Always off","It burns out","Looks always on (dim), because it switches too fast to see"],3],
+ ["You press a button once, but the counter goes up by 50. Why?",["The button is broken","The loop runs many times while the button is held; you should count only when it changes from not-pressed to pressed","The counter is too big","The Arduino is slow"],1],
+ ["speeds = [100, 150, 200], and counting starts at 0. What is speeds[2]?",["100","150","200","Error"],2],
+ ["The same 6 lines for \"turn left\" appear 5 times in your code. What is better?",["Put them in a function and call it 5 times","Keep copying","Delete them","Use only one motor"],0],
+ ["a = 3, b = 5. Then: temp = a; a = b; b = temp. What are a and b now?",["a = 3, b = 5","a = 5, b = 5","a = 5, b = 3","a = 3, b = 3"],2],
+ ["a = 0, b = 1. Repeat 5 times: c = a + b; a = b; b = c. What is b at the end?",["5","13","3","8"],3],
+ ["Five sensor readings add up to 150. What is their average, and why use it?",["30, it smooths out small errors","150, it is bigger","5, it is simpler","75, it is the middle"],0],
+ ["A loop runs once every 100 ms and adds 1 to a counter each time. What is the counter after 3 seconds?",["3","300","100","30"],3],
+ ["A line follower has two sensors. Write the rules in your own words: what it does when both see white, when only the left sees black, when only the right sees black, and when both see black.",null]
+]};
+
+const $ = id => document.getElementById(id);
+const L = "abcd";
+const KEY = "aerobotix-logic-test";
+let st = null;   // {name, cls, ans:{}, wr:{}, end, sent}
+let tick = null;
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const items = c => T[c].filter(q => q.length > 1);
+
+// --- start screen ---
+let pickC = "";
+$("cls").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  pickC = b.dataset.c;
+  for (const x of $("cls").children) x.classList.toggle("on", x === b);
+});
+$("sf").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("nm").value.trim().replace(/\s+/g, " ");
+  if (name.length < 2) { $("serr").textContent = "Please type your full name."; return; }
+  if (!pickC) { $("serr").textContent = "Please choose your class."; return; }
+  st = { name, cls: pickC, ans: {}, wr: {}, end: Date.now() + MINUTES * 60000, sent: false };
+  save(); openTest();
+});
+
+// --- test screen ---
+function openTest() {
+  $("start").hidden = true; $("done").hidden = true; $("test").hidden = false;
+  $("who").textContent = st.name + " · Class " + st.cls;
+  let n = 0, html = "";
+  for (const q of T[st.cls]) {
+    if (q.length === 1) { html += "<h2>" + esc(q[0]) + "</h2>"; continue; }
+    n++;
+    html += '<div class="q" id="q' + n + '"><p><span>' + n + ".</span>" + esc(q[0]) + "</p>";
+    if (q[1]) {
+      html += '<div class="opts">' + q[1].map((o, i) =>
+        '<label class="opt' + (st.ans[n] === i ? " on" : "") + '"><input type="radio" name="r' + n + '" value="' + i + '"' + (st.ans[n] === i ? " checked" : "") + '><span class="l">' + L[i] + "</span><span>" + esc(o) + "</span></label>"
+      ).join("") + "</div>";
+    } else {
+      html += '<textarea id="w' + n + '" placeholder="Write your answer here">' + esc(st.wr[n] || "") + "</textarea>";
+    }
+    html += "</div>";
+  }
+  $("qs").innerHTML = html;
+  progress();
+  clearInterval(tick); tick = setInterval(clock, 1000); clock();
+  window.scrollTo(0, 0);
+}
+$("qs").addEventListener("change", e => {
+  const r = e.target; if (r.type !== "radio") return;
+  const n = +r.name.slice(1);
+  st.ans[n] = +r.value;
+  for (const lb of r.closest(".opts").children) lb.classList.toggle("on", lb.contains(r));
+  r.closest(".q").classList.remove("miss");
+  save(); progress();
+});
+$("qs").addEventListener("input", e => {
+  if (e.target.tagName !== "TEXTAREA") return;
+  st.wr[+e.target.id.slice(1)] = e.target.value; save(); progress();
+});
+function answered() {
+  return items(st.cls).reduce((a, q, i) => a + (q[1] ? (st.ans[i + 1] !== undefined) : !!(st.wr[i + 1] || "").trim()), 0);
+}
+function progress() {
+  const tot = items(st.cls).length, a = answered();
+  $("cnt").textContent = a + " of " + tot + " answered";
+  $("pg").style.width = (a / tot * 100) + "%";
+}
+function clock() {
+  const left = Math.max(0, st.end - Date.now());
+  const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+  $("tm").textContent = m + ":" + String(s).padStart(2, "0");
+  $("tm").classList.toggle("low", left < 5 * 60000);
+  if (left === 0) { clearInterval(tick); submit(true); }
+}
+
+// --- submit ---
+$("fin").addEventListener("click", () => {
+  const tot = items(st.cls).length, miss = tot - answered();
+  $("cfm").textContent = miss ? "You have " + miss + " question" + (miss > 1 ? "s" : "") + " not answered. You cannot change answers after submitting." : "All questions answered. You cannot change answers after submitting.";
+  $("cf").hidden = false;
+});
+$("no").addEventListener("click", () => {
+  $("cf").hidden = true;
+  const qs = items(st.cls);
+  for (let i = 0; i < qs.length; i++) {
+    const n = i + 1, done = qs[i][1] ? st.ans[n] !== undefined : !!(st.wr[n] || "").trim();
+    $("q" + n).classList.toggle("miss", !done);
+  }
+  const first = document.querySelector(".q.miss"); if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+$("yes").addEventListener("click", () => { $("cf").hidden = true; submit(false); });
+
+function sheet() {
+  const qs = items(st.cls);
+  let score = 0, auto = 0;
+  const rows = qs.map((q, i) => {
+    const n = i + 1;
+    if (!q[1]) return { n, q: q[0], type: "written", answer: (st.wr[n] || "").trim() };
+    auto++;
+    const pick = st.ans[n], ok = pick === q[2];
+    if (ok) score++;
+    return { n, q: q[0], type: "choice",
+      answer: pick === undefined ? "(not answered)" : L[pick] + ") " + q[1][pick],
+      correct: L[q[2]] + ") " + q[1][q[2]], ok };
+  });
+  return { name: st.name, cls: st.cls, score, auto, total: qs.length, rows,
+    submitted: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) };
+}
+
+async function submit(timeUp) {
+  clearInterval(tick);
+  const s = sheet();
+  st.sent = true; st.result = s; save();
+  $("test").hidden = true; $("done").hidden = false;
+  $("dn").textContent = (timeUp ? "Time is up. " : "") + "Well done, " + s.name + " (Class " + s.cls + ").";
+  $("sc").textContent = s.score + " / " + s.auto;
+  $("sct").textContent = "Your teacher will check the " + (s.total - s.auto) + " written answers and add those marks.";
+  if (!SCRIPT_URL) { $("st").textContent = "Show this screen to your teacher."; return; }
+  $("st").textContent = "Sending your answer sheet…";
+  try {
+    await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(s) });
+    $("st").textContent = "Your answer sheet has been sent to your teacher.";
+  } catch (e) {
+    $("st").textContent = "Could not send. Check the internet and show this screen to your teacher.";
+  }
+}
+
+$("again").addEventListener("click", () => { try { localStorage.removeItem(KEY); } catch (x) {} location.reload(); });
+
+// --- resume after a refresh ---
+try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { st = null; }
+if (st && st.sent && st.result) {
+  $("start").hidden = true; $("done").hidden = false;
+  $("dn").textContent = "This test was already submitted by " + st.result.name + ".";
+  $("sc").textContent = st.result.score + " / " + st.result.auto;
+} else if (st && st.name && T[st.cls]) {
+  openTest();
+}
+}
+</script>
+</body>
+</html>
