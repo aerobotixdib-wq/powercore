@@ -607,9 +607,9 @@ async function submit(timeUp) {
   st.sent = true; st.result = s; save();
   $("test").hidden = true; $("done").hidden = false;
   $("dn").textContent = (timeUp ? "Time is up. " : "") + "Well done, " + s.name + " (Class " + s.cls + ").";
-  $("sc").textContent = s.score + " / " + s.auto;
-  $("sct").textContent = "Your teacher will check the " + (s.total - s.auto) + " written answers and add those marks.";
-  if (!SCRIPT_URL) { $("st").textContent = "Show this screen to your teacher."; return; }
+  $("sc").hidden = true;
+  $("sct").textContent = "Your teacher will share your marks later.";
+  if (!SCRIPT_URL) { $("st").textContent = "Saving is not set up yet. Please tell your teacher."; return; }
   $("st").textContent = "Sending your answer sheet…";
   try {
     await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(s) });
