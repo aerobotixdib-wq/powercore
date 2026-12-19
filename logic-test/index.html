@@ -200,33 +200,33 @@ const T = {
 ],
 9: [
  ["Part A: Electronics thinking"],
- ["In a simple LED circuit, does it matter if the resistor is placed before the LED or after it?",["Yes, it must be before","Yes, it must be after","No, the same current flows through both","Only for red LEDs"],2],
- ["Two identical bulbs on the same battery: once joined in series, once in parallel. When are they brighter?",["Series","Same both ways","Neither glows","Parallel"],3],
- ["An LED needs 2 V and 20 mA. The supply is 5 V. Which resistor fits best?",["150 Ω","15 Ω","1500 Ω","250 Ω"],0],
- ["You only have 100 Ω resistors but need 50 Ω. What do you do?",["Two in series","Cut one in half","Two in parallel","It is impossible"],2],
- ["Using the same 100 Ω resistors, how do you make 300 Ω?",["Three in series","Three in parallel","Two in series","Four in parallel"],0],
- ["An ultrasonic sensor detects a wall easily but misses a soft cushion. Why?",["The cushion is too close","The cushion is too colourful","Cushions are invisible to sensors","The soft surface swallows the sound, so the echo is weak"],3],
- ["The same sensor gives wrong readings when it faces a smooth wall at a sharp angle. Why?",["The wall is too hard","The sensor overheats","The sound bounces away instead of coming back","The battery is low"],2],
- ["An IR line sensor works well indoors but fails in bright sunlight. Why?",["The floor gets hot","Sunlight also contains infrared, which confuses the sensor","The line fades","The robot moves slower outside"],1],
- ["The Arduino keeps restarting every time the motors start. Both run on the same battery. What is the most likely cause?",["The code is wrong","The motors pull a big current, so the voltage dips","The wheels are too big","The USB cable is long"],1],
- ["Why do we use a motor driver instead of joining a motor straight to an Arduino pin?",["The motor is too small","It looks neater","Motors work only with drivers by law","The pin cannot give enough current for the motor"],3],
- ["Two equal resistors are joined in series across 10 V. What is the voltage at the point between them?",["10 V","0 V","5 V","2.5 V"],2],
- ["An LDR is the top resistor of a divider (joined to +), with a fixed resistor below it. As light increases, the LDR's resistance falls. The middle voltage will:",["Rise","Fall","Stay the same","Become zero"],0],
- ["A battery is rated 2000 mAh. The robot draws 500 mA. About how long will it run?",["2 hours","4 hours","1 hour","10 hours"],1],
- ["Two 1.5 V cells are joined in parallel. Compared with one cell, you get:",["3 V","1.5 V that lasts longer","0.75 V","1.5 V that runs out faster"],1],
- ["Sensor readings are 30, 31, 90, 30, 32. What is a sensible way for the program to handle this?",["Trust the 90","Switch the sensor off","Only use the first reading","Average several readings or ignore sudden jumps"],3],
- ["A button input reads random HIGH and LOW even when nobody touches it. What is the fix?",["A bigger button","A faster Arduino","A pull-up or pull-down resistor","Longer wires"],2],
- ["Four servos run from the Arduino's 5 V pin and shake when they all move together. Why?",["Not enough current for all of them","The servos are too light","The code is too short","The room is cold"],0],
- ["A motor turns at 100 RPM and drives a 10-tooth gear, which turns a 30-tooth gear. About how fast does the big gear turn?",["300 RPM","About 33 RPM","100 RPM","10 RPM"],1],
- ["A robot arm can lift an object when folded but not when fully stretched out. Why?",["The load is farther from the joint, so the motor needs more turning force","The object gets heavier","The servo gets tired","Gravity is stronger far away"],0],
- ["An LED is switched ON for 1 ms and OFF for 3 ms, again and again, very fast. How bright does it look?",["Full brightness","About half","About a quarter","Off"],2],
- ["Why is a fuse joined in series with the circuit, not in parallel?",["It looks better","It is cheaper","Parallel would make it brighter","So that when it melts, it breaks the whole path"],3],
- ["A flood alarm gives \"warning\" at a reading of 600 and \"danger\" at 800. The reading is 700. What should it show?",["Safe","Warning","Danger","Error"],1],
- ["A red LED and a blue LED are joined in parallel with one shared resistor. Only the red one glows. Why?",["The blue LED is broken","Blue LEDs need AC","The red LED needs less voltage, so it takes the current first","The resistor is red"],2],
- ["Both motors get the same speed value, but the robot drifts left. What is the best fix?",["Slightly lower the right motor's speed value in code","Buy a new robot","Remove a wheel","Use a bigger battery"],0],
- ["An automatic street light keeps flickering ON and OFF at dusk, when the light is right at the limit. What is the best fix?",["Use a brighter bulb","Remove the light sensor","Use two limits: turn ON below 300, but turn OFF only above 400","Check the sensor faster"],2],
+ ["A lamp has two switches, A and B, joined one after the other. The lamp is ON. Someone flips switch A and the lamp goes OFF. Then they flip switch B. What happens to the lamp?",["It turns ON again","It stays OFF","It blinks","It gets brighter"],1],
+ ["A bulb has two switches side by side, and either one can turn it ON. The bulb is OFF, and the bulb and battery are fine. What do you know for sure?",["Both switches are OFF","Only switch A is OFF","Only switch B is OFF","One switch is ON"],0],
+ ["One wheel of a 4-wheel robot does not turn. You swap its motor with the motor from a working wheel. The same wheel position still does not turn, even with the good motor. What is most likely faulty?",["The old motor","The good motor","The wires or driver for that wheel position","The battery"],2],
+ ["A robot drives forward fast, but its distance sensor shows 20, 20, 20, 20 every second. What is most likely true?",["It is getting closer to a wall","The sensor is stuck, or the thing in front is moving along with the robot","The wall is moving away","The robot is going backward"],1],
+ ["A torch does not glow. Its battery works in another torch. Its bulb glows in another torch. What should you check next?",["The battery again","The bulb again","The switch and the wires","Nothing, it is fine"],2],
+ ["A street light turns ON when its sensor sees dark. At night, a car's headlights shine on the sensor for 10 seconds. What happens?",["The street light turns OFF for a short time, then ON again","Nothing changes","The street light breaks","It stays OFF for the rest of the night"],0],
+ ["A night lamp's light sensor is fixed right under the lamp, so the lamp's own light falls on it. What happens at night?",["It stays ON all night","It never turns ON","It works perfectly","It keeps blinking ON and OFF"],3],
+ ["A fan turns ON when the temperature is above 30, and OFF otherwise. The readings are 28, 29, 31, 32, 30, 29. How many times does the fan turn ON?",["0","2","1","3"],2],
+ ["Three gears touch in a row: A, B, C. Gear A turns clockwise. Which way does gear C turn?",["Anticlockwise","Clockwise","It does not turn","It depends on its size"],1],
+ ["Now four gears touch in a row: A, B, C, D. Gear A turns clockwise. Which way does gear D turn?",["Clockwise","It does not turn","It depends on its size","Anticlockwise"],3],
+ ["A robot turns right every time it reaches a wall. It is placed in an empty square room. What happens?",["It stops at the first wall","It leaves the room","It moves backward","It goes around the room again and again"],3],
+ ["A line follower has only one sensor, sitting on the line. When the line bends, the sensor sees white. Why is a second sensor helpful?",["With two sensors, the robot knows which side it moved off","It looks better","One sensor is too costly","Two sensors make it faster"],0],
+ ["A robot can travel 100 m on a full battery. Its battery is half full. The charger is 60 m away. What happens if it drives to the charger?",["It reaches it easily","It reaches it with battery to spare","It stops before reaching it, after about 50 m","It reaches it only if it goes fast"],2],
+ ["A string of 10 bulbs in one line is all OFF because one bulb is broken. You have one good spare bulb. What is the quickest way to find the broken one?",["Throw away the whole string","Use a bigger battery","Shake the string","Put the spare in place of each bulb, one at a time, until the string lights up"],3],
+ ["An alarm rings if (the door opens OR the window opens) AND it is night. It is night, the door is closed, and the window opens. Does it ring?",["Yes","No"],0],
+ ["A water tank goes from empty to overflowing in 25 minutes. Its sensor checks the level only once every 10 minutes. Can the tank overflow before the sensor notices?",["No, never","Yes, it can overflow between two checks"],1],
+ ["One pump fills a tank in 30 minutes. How long do two such pumps working together take?",["60 minutes","30 minutes","10 minutes","15 minutes"],3],
+ ["The wires of a robot's left and right motors are swapped by mistake. You tell it to turn left. What does it do?",["Turns left","Goes straight","Turns right","Stops"],2],
+ ["Each turn of a robot's wheel moves it 20 cm. The wheel turns 10 times. How far does the robot go?",["200 cm","20 cm","30 cm","2000 cm"],0],
+ ["You replace a robot's wheels with wheels twice as big. The motors spin at the same speed. What happens to the robot's speed?",["It goes slower","It stays the same","It goes faster","It stops"],2],
+ ["A solar garden light charges in the day and glows at night. After 3 cloudy days, it glows for only a short time. Why?",["The bulb is old","Less sunlight, so the battery charged less","The nights were longer","The sensor is broken"],1],
+ ["A home alarm must not ring when the owner comes in. The owner presses a hidden button before opening the door. Which rule is right?",["Ring if the door opens","Ring if the button is pressed","Ring if the door opens AND the button was not pressed","Ring always"],2],
+ ["Rule: light A is ON only when light B is ON. Light B is OFF. What about light A?",["It is ON","It is OFF","It is blinking","We cannot tell"],1],
+ ["Rule: if the robot sees a wall, the buzzer beeps. Everything is working properly, and the buzzer is not beeping. What do you know?",["The robot does not see a wall","There is a wall in front","The robot is switched off","The buzzer is broken"],0],
+ ["On a grid, a robot moves 2 squares, turns right, moves 2 squares, turns right, moves 2 squares, turns right, moves 2 squares. Where does it end up?",["Back at the start","2 squares to the right of the start","4 squares ahead of the start","2 squares behind the start"],0],
  ["Part B: Coding thinking"],
- ["You want to add all the numbers from 1 to 100. What is the result?",["100","1000","5050","10100"],2],
+ ["total = 0. For i from 1 to 10: if i is odd, add i to total; otherwise take 1 away from total. What is total at the end?",["25","30","20","15"],2],
  ["You want to print only the even numbers from 1 to 20. What goes inside the loop?",["A check: if the number divided by 2 leaves no remainder","Another loop","A wait","Nothing"],0],
  ["A robot moves forward until it sees an obstacle. Which loop fits?",["A loop that runs a fixed number of times","No loop","A loop that runs once","A loop that runs until a condition becomes true"],3],
  ["A loop counts from 1 to 10 in steps of 3. Which values does it give?",["1, 4, 7, 10","1, 3, 6, 9","3, 6, 9","1, 4, 7"],0],
@@ -241,8 +241,8 @@ const T = {
  ["Fan ON if temperature > 30 AND someone is in the room. Temperature is 32 and nobody is in the room. Fan?",["ON","OFF"],1],
  ["An alarm should beep when the door is NOT closed. The door is closed. Does it beep?",["Yes","No"],1],
  ["To check if a number is prime, you try dividing it by 2, 3, 4 and so on. What structure fits best?",["Only an if","Only a loop with nothing inside","A loop with an if inside that stops as soon as a divisor is found","A wait block"],2],
- ["In Arduino, where should \"set pin 13 as OUTPUT\" go?",["In setup(), because it is needed only once","In loop(), so it repeats","Anywhere","Not needed"],0],
- ["loop() has: LED HIGH, then LED LOW, with no delay. What does the LED look like?",["Clearly blinking","Always off","It burns out","Looks always on (dim), because it switches too fast to see"],3],
+ ["A game must set the score to 0 once at the start, then repeat the game forever. Where should \"set score to 0\" go?",["Before the forever loop","Inside the forever loop","After the forever loop","Anywhere, it does not matter"],0],
+ ["A robot program is: forever { if distance < 20: turn right }. There is nothing else in it. What does the robot do when there is no obstacle?",["It moves forward","It turns right forever","It stands still","It goes backward"],2],
  ["You press a button once, but the counter goes up by 50. Why?",["The button is broken","The loop runs many times while the button is held; you should count only when it changes from not-pressed to pressed","The counter is too big","The Arduino is slow"],1],
  ["speeds = [100, 150, 200], and counting starts at 0. What is speeds[2]?",["100","150","200","Error"],2],
  ["The same 6 lines for \"turn left\" appear 5 times in your code. What is better?",["Put them in a function and call it 5 times","Keep copying","Delete them","Use only one motor"],0],
@@ -487,6 +487,57 @@ Object.assign(PIC, {
     txt(196, 32, "yes", INK, 11) + txt(196, 109, "yes", INK, 11) + txt(112, 80, "no", INK, 11, "start") + txt(100, 162, "first check", INK, 11) ),
   "9-50": S("A line-following robot with two sensors, the black line running between them",
     LFLOOR("M165 6V164") + LBOT(false, false))
+});
+
+// ---- Class 9 pictures (logic set) ----
+const gearArrow = (cx, cy, r) => {
+  const R = r + 13, p = a => [cx + R * Math.cos(a * Math.PI / 180), cy + R * Math.sin(a * Math.PI / 180)];
+  const [x1, y1] = p(-150), [x2, y2] = p(-30), d = [0.5, 0.866], q = [-0.866, 0.5];
+  const h1 = [x2 - 9 * d[0] + 5 * q[0], y2 - 9 * d[1] + 5 * q[1]], h2 = [x2 - 9 * d[0] - 5 * q[0], y2 - 9 * d[1] - 5 * q[1]];
+  return '<path d="M' + x1.toFixed(1) + " " + y1.toFixed(1) + "A" + R + " " + R + " 0 0 1 " + x2.toFixed(1) + " " + y2.toFixed(1) + "M" + h1[0].toFixed(1) + " " + h1[1].toFixed(1) + "L" + x2.toFixed(1) + " " + y2.toFixed(1) + "L" + h2[0].toFixed(1) + " " + h2[1].toFixed(1) + '" fill="none" stroke="' + YL + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+};
+const gearRow = (xs, r) => xs.map((x, i) => gear(x, 92, r, 10, i === 0 ? YL : CY) + txt(x, 150, "ABCD"[i], i === 0 ? YL : CY, 14)).join("") + gearArrow(xs[0], 92, r) + txt(xs[xs.length - 1], 92 - r - 18, "?", CY, 18) + txt(xs[0], 92 - r - 24, "clockwise", YL, 11);
+for (const k of ["9-6", "9-18", "9-19", "9-23"]) delete PIC[k];
+Object.assign(PIC, {
+  "9-1": S("A lamp with two switches, A and B, in one line",
+    W("M40 78V30H95M145 30H175M225 30H280V69M280 101V140H40V92") + BAT(40, 85) + SW(95, 30, true) + SW(175, 30, true) + BULB(280, 85, true) +
+    txt(120, 55, "Switch A", CY) + txt(200, 55, "Switch B", CY) + txt(258, 90, "Lamp", YL, 13, "end")),
+  "9-2": S("A bulb with two switches side by side, either one can turn it on",
+    W("M40 78V30H135M185 30H280V69M280 101V140H40V92M110 30V90H135M185 90H210V30") + BAT(40, 85) + SW(135, 30, false) + SW(135, 90, false) + BULB(280, 85, false) +
+    txt(160, 60, "Switch A", CY) + txt(160, 118, "Switch B", CY) + txt(250, 128, "Bulb: OFF", YL, 12, "end")),
+  "9-7": S("A night lamp with its light sensor fixed right under it",
+    '<polygon points="130,20 190,20 205,52 115,52" fill="' + OR + '" fill-opacity=".35" stroke="' + OR + '" stroke-width="2.5"/><circle cx="160" cy="60" r="11" fill="' + YL + '"/>' +
+    '<path d="M150 74L138 122M160 76V122M170 74L182 122" stroke="' + YL + '" stroke-width="2" stroke-dasharray="5 5"/>' +
+    '<rect x="143" y="126" width="34" height="14" rx="3" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/>' + txt(215, 42, "lamp", OR, 13, "start") + txt(190, 138, "light sensor", CY, 13, "start")),
+  "9-9": S("Three gears touching in a row, A turning clockwise", gearRow([90, 160, 230], 26)),
+  "9-10": S("Four gears touching in a row, A turning clockwise", gearRow([60, 125, 190, 255], 23)),
+  "9-11": S("A robot inside an empty square room, driving toward a wall",
+    '<rect x="70" y="14" width="180" height="142" fill="none" stroke="' + OR + '" stroke-width="5"/>' +
+    '<rect x="146" y="100" width="28" height="34" rx="6" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/>' + arrowV(160, 96, 40, YL) + txt(160, 33, "turns right at every wall", INK, 11)),
+  "9-12": S("A line-following robot with only one sensor, on a bending black line",
+    LFLOOR("M165 168L165 110Q165 60 110 10") + '<rect x="135" y="80" width="60" height="70" rx="10" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/><rect x="121" y="95" width="12" height="40" rx="4" fill="#333"/><rect x="197" y="95" width="12" height="40" rx="4" fill="#333"/>' +
+    '<circle cx="165" cy="76" r="7" fill="#fff" stroke="' + YL + '" stroke-width="3"/>' + txt(202, 40, "one sensor", DARK, 12, "start") + '<path d="M200 44L171 70" stroke="' + DARK + '" stroke-width="1.5"/>'),
+  "9-13": S("A robot with a half-full battery, and a charger 60 metres away",
+    '<rect x="20" y="96" width="44" height="30" rx="6" fill="' + BG + '" stroke="' + CY + '" stroke-width="2.5"/><circle cx="31" cy="129" r="6" fill="' + INK + '"/><circle cx="53" cy="129" r="6" fill="' + INK + '"/>' +
+    '<rect x="20" y="40" width="44" height="22" rx="3" fill="none" stroke="' + YL + '" stroke-width="2.5"/><rect x="64" y="46" width="5" height="10" fill="' + YL + '"/><rect x="23" y="43" width="19" height="16" fill="' + YL + '"/>' + txt(42, 32, "half full", YL, 12) +
+    '<line x1="72" y1="112" x2="262" y2="112" stroke="' + INK + '" stroke-width="2" stroke-dasharray="6 6"/>' + txt(167, 104, "60 m", INK, 13) +
+    '<rect x="268" y="82" width="34" height="56" rx="6" fill="' + BG + '" stroke="' + OR + '" stroke-width="2.5"/><path d="M288 92L278 112H288L282 128L296 106H286Z" fill="' + OR + '"/>' + txt(285, 156, "charger", OR, 12)),
+  "9-14": S("A string of ten bulbs in one line, all off, and one good spare bulb",
+    '<line x1="8" y1="55" x2="312" y2="55" stroke="' + INK + '" stroke-width="2.5"/>' + Array.from({ length: 10 }, (_, i) => '<circle cx="' + (26 + 30 * i) + '" cy="55" r="11" fill="' + BG + '" stroke="' + YL + '" stroke-width="2.5"/>').join("") +
+    txt(160, 30, "all OFF: one bulb is broken", INK, 12) + '<circle cx="160" cy="118" r="13" fill="rgba(255,210,63,.35)" stroke="' + YL + '" stroke-width="2.5"/>' + txt(160, 152, "good spare bulb", YL, 12)),
+  "9-16": S("A water tank, and a timeline with sensor checks every 10 minutes",
+    '<rect x="26" y="30" width="70" height="110" fill="none" stroke="' + CY + '" stroke-width="2.5"/><rect x="28" y="92" width="66" height="46" fill="' + CY + '" fill-opacity=".35"/>' + txt(61, 158, "tank", CY, 12) +
+    '<line x1="120" y1="110" x2="295" y2="110" stroke="' + INK + '" stroke-width="2"/>' +
+    [0, 10, 20, 30].map(t => { const x = 120 + t * 5.5; return '<line x1="' + x + '" y1="100" x2="' + x + '" y2="120" stroke="' + YL + '" stroke-width="3"/>' + txt(x, 138, t + " min", INK, 11) + txt(x, 92, "check", YL, 11); }).join("") +
+    '<circle cx="' + (120 + 25 * 5.5) + '" cy="110" r="5" fill="' + RED + '"/>' + txt(120 + 25 * 5.5, 156, "full at 25", RED, 11)),
+  "9-20": S("A small wheel and a new wheel twice as big",
+    '<circle cx="80" cy="120" r="30" fill="' + BG + '" stroke="' + INK + '" stroke-width="5"/><circle cx="80" cy="120" r="5" fill="' + INK + '"/>' +
+    '<circle cx="215" cy="92" r="60" fill="' + BG + '" stroke="' + CY + '" stroke-width="6"/><circle cx="215" cy="92" r="6" fill="' + CY + '"/>' +
+    txt(80, 76, "old wheel", INK, 12) + txt(215, 166, "new wheel, twice as big", CY, 12)),
+  "9-25": S("A grid with a robot at the start square, facing up", (() => {
+    let g = ""; for (let i = 0; i <= 5; i++) g += '<line x1="' + (100 + i * 24) + '" y1="20" x2="' + (100 + i * 24) + '" y2="140" stroke="' + INK + '" stroke-width="1" opacity=".6"/><line x1="100" y1="' + (20 + i * 24) + '" x2="220" y2="' + (20 + i * 24) + '" stroke="' + INK + '" stroke-width="1" opacity=".6"/>';
+    return g + '<rect x="125" y="117" width="22" height="22" fill="' + OR + '" fill-opacity=".35"/><polygon points="136,120 144,136 128,136" fill="' + YL + '"/>' + txt(136, 158, "start", OR, 12);
+  })())
 });
 
 const $ = id => document.getElementById(id);
