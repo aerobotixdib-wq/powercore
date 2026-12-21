@@ -119,6 +119,32 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .lr button[disabled]{border-color:#5a4a44;background:#3a2a24;color:#9a8a80;font-size:13px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}
 .chips button{flex:none;border:2px solid var(--line);background:#3a160e;border-radius:99px;padding:4px 12px;font-size:15px;font-weight:700;color:var(--gold);min-height:40px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:2px solid rgba(244,181,68,.3);background:#3a160e;line-height:1.2;cursor:pointer}
+.opt input{width:24px;height:24px;accent-color:#2fbf71;flex:none}
+.opt small{display:block;color:#e8cfa8;font-size:14px}
+.opt:has(input:checked){border-color:var(--open);background:#173d27}
+.opt.off{opacity:.55;cursor:default}
+.fld{display:block;margin:8px 0;font-weight:700}.fld small{font-weight:500;color:#cfb48c}
+.fld input,.fld textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:18px;font-weight:500;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#1a0805;color:var(--ink);outline:none}
+.fld input:focus,.fld textarea:focus{border-color:var(--gold)}
+.warnline{background:#5c3a0a;color:#ffe3b0;border-radius:10px;padding:6px 10px}
+.big.wa{background:#25d366;color:#05220f}
+a.big.lnk{display:grid;place-items:center;text-decoration:none;margin:10px 0}
+.pill{flex:none;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;background:#5c3a0a;color:#ffe3b0}
+.pill.ok{background:var(--open);color:#06210f}.pill.no{background:#7a2219;color:#ffd5cf}
+.mo{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(244,181,68,.15);line-height:1.2}.mo div{flex:1}.mo small{display:block;color:#e8cfa8;font-size:14px}
+.ktabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.ktabs button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:#2e110b;font-size:19px;font-weight:800;color:var(--gold)}
+.ktabs button.on{background:var(--gold);color:#2a1208}
+.ktabs b{display:none;min-width:26px;height:26px;line-height:26px;border-radius:13px;background:#e0675a;color:#fff;font-size:15px;margin-left:4px}
+.ko{border-radius:16px;background:#2e110b;border:2px solid rgba(244,181,68,.25);padding:12px;margin:10px 0}
+.ko.new{border-color:#25d366;box-shadow:0 0 0 3px rgba(37,211,102,.15)}
+.koh{display:flex;justify-content:space-between;align-items:center;font-size:20px}
+.ko p{margin:6px 0;line-height:1.3}.ko small{color:#e8cfa8}
+.ko ul{list-style:none;margin:6px 0;padding:0}.ko li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(244,181,68,.15)}
+.kab{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px}.kab button{min-height:56px;border-radius:14px;border:0;font-size:19px;font-weight:800}
+.kab .yes{background:var(--open);color:#06210f}.kab .no{background:#7a2219;color:#ffd5cf}
 #toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--open);color:#06210f;font-weight:800;padding:8px 18px;border-radius:99px;z-index:12;display:none;font-size:17px;white-space:nowrap}
 </style>
 <div class="sheet" id="sSearch"><div class="card">
@@ -131,6 +157,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="sheet" id="sInfo"><div class="card" id="infoCard"></div></div>
 <div class="sheet" id="sItem"><div class="card" id="itemCard"></div></div>
 <div class="sheet" id="sCart"><div class="card" id="cartCard"></div></div>
+<div class="sheet" id="sCheck"><div class="card" id="checkCard"></div></div>
 <div class="sheet" id="sList"><div class="card" id="listCard"></div></div>
 <div id="toast"></div>
 <style>
@@ -317,6 +344,7 @@ const Store={db:null,ids:new Set(),subs:[],q:{},status:'',got:false,
   async init(){
     this.applyAll(this.loadLocal(),false);
     try{this.bc=new BroadcastChannel('dm-stock');this.bc.onmessage=()=>{if(!this.db)this.applyAll(this.loadLocal(),true)}}catch(e){}
+    const pull=()=>{if(!this.db)this.applyAll(this.loadLocal(),true)};addEventListener('storage',e=>{if(e.key==='dm-stock-v1'||e.key===null)pull()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
     this.setStatus('connecting');
     let db=null;try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){}
     if(!db){this.setStatus('local');return}
@@ -338,6 +366,21 @@ const Store={db:null,ids:new Set(),subs:[],q:{},status:'',got:false,
     else{try{localStorage.removeItem('dm-stock-v1')}catch(e){}try{this.bc&&this.bc.postMessage(1)}catch(e){}}}
 };
 
+/* ---------- Orders (showcase: kept in this browser, shared between tabs) ---------- */
+const SHOP_WA='919957952907';
+const Orders={list:[],subs:[],
+  on(f){this.subs.push(f)},emit(){this.subs.forEach(f=>f(this.list))},
+  load(){try{const v=JSON.parse(localStorage.getItem('dm-orders-v1')||'[]');this.list=Array.isArray(v)?v:[]}catch(e){this.list=[]}},
+  persist(){try{localStorage.setItem('dm-orders-v1',JSON.stringify(this.list.slice(0,40)))}catch(e){}try{this.bc&&this.bc.postMessage(1)}catch(e){}},
+  init(){this.load();try{this.bc=new BroadcastChannel('dm-orders');this.bc.onmessage=()=>this.refresh()}catch(e){}
+    addEventListener('storage',e=>{if(e.key==='dm-orders-v1')this.refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.refresh()});this.emit()},
+  refresh(){const before=JSON.stringify(this.list);this.load();if(JSON.stringify(this.list)!==before)this.emit()},
+  add(o){this.list.unshift(o);this.persist();this.emit()},
+  set(id,patch){const o=this.list.find(x=>x.id===id);if(!o)return;Object.assign(o,patch);this.persist();this.emit()}};
+const qLabel=(it,q)=>it.loose&&it.unit==='kg'?q+' kg':q+' × '+it.unit;
+const STATUS={sent:['Waiting for shop','wait'],accepted:['Accepted by shop','ok'],declined:['Declined by shop','no'],done:['Delivered / picked up','ok']};
+const when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+
 /* ---------- Shopkeeper screen (#shopkeeper) ---------- */
 const KEEPER=location.hash==='#shopkeeper';
 addEventListener('hashchange',()=>{if((location.hash==='#shopkeeper')!==KEEPER)location.reload()});
@@ -348,11 +391,14 @@ function initKeeper(){
   const soldStep=it=>1;
   K.innerHTML=`<header class="kh"><div><b>Lahon Store</b><small>Shopkeeper screen</small></div><a class="kc" href="#">Customer view ›</a></header>
    <div id="kStatus" class="kst">Connecting…</div>
+   <div class="ktabs"><button data-tab="stock" class="on">Stock</button><button data-tab="orders">Orders <b id="kNew"></b></button></div>
+   <div id="kOrders" hidden></div>
+   <div id="kStock">
    <input id="kq" type="search" placeholder="Find an item" autocomplete="off">
    <div class="chips" id="kChips">${[['all','All items'],['low','Few left'],['out','Out of stock'],...SECTIONS.map(s=>[s.id,s.name])].map(([v,t])=>`<button data-f="${v}" class="${v==='all'?'on':''}">${esc(t)}</button>`).join('')}</div>
    <div id="kList"></div>
    <div class="kfoot"><button id="kReset" class="big alt">Reset demo stock</button>
-   <p class="note">${SAMPLE_NOTE}. Each item has a code (LS101…) so a billing app such as Vyapar or Marg can update this stock later.</p></div>`;
+   <p class="note">${SAMPLE_NOTE}. Each item has a code (LS101…) so a billing app such as Vyapar or Marg can update this stock later.</p></div></div>`;
   const row=it=>{const out=!it.inStock,low=it.inStock&&it.qty<=5;return `<div class="kr${out?' out':''}" id="k-${it.id}">
     <img src="${thumb(it)}" alt=""><div class="kn"><b>${esc(it.name)}</b><small>${esc(it.unit)} · ${esc(it.sku)}${low?' · <i>few left</i>':''}</small></div>
     <button class="kp" data-act="price" data-id="${it.id}">${rs(it.price)}<small>per ${esc(it.unit)} ✎</small></button>
@@ -391,7 +437,25 @@ function initKeeper(){
     armed=false;$('kReset').textContent='Reset demo stock';Store.reset();render();ktoast('Stock reset to the demo values')};
   function ktoast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(ktoast.t);ktoast.t=setTimeout(()=>el.style.display='none',1800)}
 }
-if(KEEPER){initKeeper();Store.init();return}
+function keeperOrders(){
+  const box=$('kOrders');
+  const card=o=>{const [st,c]=STATUS[o.status]||STATUS.sent;return `<div class="ko ${o.status==='sent'?'new':''}"><div class="koh"><b>${esc(o.id)}</b><span class="pill ${c}">${esc(st)}</span></div>
+    <p><b>${esc(o.name)}</b>${o.phone?' · '+esc(o.phone):''}<br><small>${esc(when(o.at))} · ${o.delivery==='home'?'Home delivery by e-rickshaw':'Pick up from shop'}${o.addr?' · '+esc(o.addr):''}</small></p>
+    <ul>${o.lines.map(l=>`<li><span>${esc(l.name)} · ${esc(l.qty)}</span><span>${rs(l.amount)}</span></li>`).join('')}</ul>
+    <div class="tot"><span>Items ${rs(o.subtotal)}${o.fee?' + delivery '+rs(o.fee):''}</span><b>${rs(o.total)}</b></div>
+    ${o.note?`<p><small>Note: ${esc(o.note)}</small></p>`:''}
+    ${o.status==='sent'?`<div class="kab"><button class="no" data-o="${esc(o.id)}" data-s="declined">Decline</button><button class="yes" data-o="${esc(o.id)}" data-s="accepted">Accept order</button></div>`:o.status==='accepted'?`<div class="kab"><button class="yes" data-o="${esc(o.id)}" data-s="done">${o.delivery==='home'?'Mark delivered':'Mark picked up'}</button></div>`:''}</div>`};
+  const draw=L=>{const n=L.filter(o=>o.status==='sent').length;$('kNew').textContent=n?n:'';$('kNew').style.display=n?'inline-block':'none';
+    box.innerHTML=L.length?L.map(card).join(''):'<p class="note">No orders yet. Place one from the customer view (cart → Order on WhatsApp) and it shows up here.</p>'};
+  let seen=null;Orders.on(L=>{draw(L);const n=L.filter(o=>o.status==='sent').length;if(seen!==null&&n>seen){const el=$('toast');el.textContent='New order received!';el.style.display='block';setTimeout(()=>el.style.display='none',2200)}seen=n});
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=Orders.list.find(x=>x.id===b.dataset.o);if(!o)return;const s=b.dataset.s;
+    if(s==='accepted'){for(const l of o.lines){const it=itemById(l.id);if(it)Store.save(it,{qty:Math.max(0,it.qty-l.q)})}}
+    Orders.set(o.id,{status:s,updatedAt:Date.now()});
+    const el=$('toast');el.textContent=s==='accepted'?'Order accepted · stock reduced':s==='declined'?'Order declined':'Order completed';el.style.display='block';setTimeout(()=>el.style.display='none',1800)});
+  document.querySelector('.ktabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.ktabs button').forEach(x=>x.classList.toggle('on',x===b));
+    $('kStock').hidden=b.dataset.tab!=='stock';$('kOrders').hidden=b.dataset.tab!=='orders'});
+}
+if(KEEPER){initKeeper();keeperOrders();Store.init();Orders.init();return}
 
 /* ---------- Renderer ---------- */
 const cvs=document.createElement('canvas');cvs.id='c';document.body.prepend(cvs);
@@ -538,7 +602,9 @@ const cardMeshes=[];
  // billing counter + shop sign
  {const c=new THREE.Group();c.position.set(-4.6,0,4.9);w.group.add(c);box(c,3,1.05,.9,M('#6b2a17'),0,.525,0);box(c,3.1,.06,1,M('#e8d4a8'),0,1.08,0);
   box(c,.5,.35,.4,M('#222'),-.8,1.28,0);box(c,.9,.06,.6,M('#f4b544'),.6,1.12,0);
-  plane(c,2.4,.6,basic(label([{t:'Billing counter',size:100}],{w:1024,h:220})),0,.6,.46);w.solids.push({x0:-6.2,x1:-3.0,z0:4.3,z1:5.5})}
+  plane(c,2.4,.6,basic(label([{t:'Billing counter',size:92},{t:'Checkout & order here',size:50,weight:600,color:'#f4b544'}],{w:1024,h:240})),0,.6,.46);w.solids.push({x0:-6.2,x1:-3.0,z0:4.3,z1:5.5});
+  const BP={name:'Billing counter',open:true,hint:'Tap the hand to see your cart & order',act:()=>{drawCart();openSheet('sCart')},front:new THREE.Vector3(-4.6,0,3.9),ry:Math.PI};
+  w.portals.push(BP);c.children.forEach(m=>{m.userData.portal=BP;w.picks.push(m)})}
  // sacks near door
  for(let i=0;i<4;i++){const it=ITEMS.find(x=>x.id===['lahon-ranjit','lahon-sugar','lahon-masoor','lahon-gur'][i]);const sk=new THREE.Mesh(new THREE.CylinderGeometry(.33,.42,.85,12),M('#d9c49a'));sk.position.set(3.4+(i%2)*.8,.42,4.4+(i>1?.8:0));w.group.add(sk);const top=new THREE.Mesh(new THREE.CircleGeometry(.32,14),M(it.color));top.rotation.x=-Math.PI/2;top.position.set(sk.position.x,.86,sk.position.z);w.group.add(top)}
  w.solids.push({x0:3,x1:4.6,z0:4,z1:5.6});
@@ -596,7 +662,7 @@ function collide(nx,nz){const r=.4,b0=cur.bounds;nx=Math.max(b0.x0,Math.min(b0.x
 
 function refreshPrompt(force){const p=$('prompt');
   if(nearCard){const it=nearCard;$('pT').textContent=it.name+' · '+rs(it.price)+'/'+it.unit;$('pS').textContent=it.inStock?'Tap the hand to see it & add to cart':'Out of stock today';p.className=it.inStock?'open':'out';p.style.display='block'}
-  else if(near){$('pT').textContent=near.name+(near.open?'':' · coming soon');$('pS').textContent=near.open?'Tap the hand button to go in':'Not open yet';p.className=near.open?'open':'';p.style.display='block'}
+  else if(near){$('pT').textContent=near.name+(near.open?'':' · coming soon');$('pS').textContent=near.open?(near.hint||'Tap the hand button to go in'):'Not open yet';p.className=near.open?'open':'';p.style.display='block'}
   else p.style.display='none';
   $('tap').classList.toggle('hot',!!((nearCard&&nearCard.inStock)||(near&&near.open)));}
 let frame=0;
@@ -624,7 +690,7 @@ const qtyTxt=(it,q)=>it.loose&&it.unit==='kg'?(q+' kg'):(q+(it.unit.match(/^(kg|
 
 // item card
 let sel=null,selQ=1;
-function openItem(it){sel=it;selQ=cart[it.id]||stepOf(it);drawItemSheet();openSheet('sItem')}
+function openItem(it){sel=it;selQ=cart[it.id]||Math.min(it.qty,it.loose&&it.unit==='kg'?1:stepOf(it));drawItemSheet();openSheet('sItem')}
 function drawItemSheet(){const it=sel,sec=SECTIONS.find(s=>s.id===it.section);
   const st=!it.inStock?'<span class="stock no">Out of stock today</span>':it.qty<=5?`<span class="stock low">Only ${it.qty} left</span>`:'<span class="stock ok">In stock</span>';
   $('itemCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>${esc(it.name)}</h2><p>${esc(sec.name)} · Lahon Store${it.loose?' · sold loose':''}</p>
@@ -640,7 +706,7 @@ const bigCache={};function bigPic(it){if(bigCache[it.id])return bigCache[it.id];
 // cart
 function cartLines(){return Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>({it:itemById(id),q})).filter(l=>l.it)}
 function drawCart(){const L=cartLines(),shop=MARKET.shops.find(s=>s.id==='lahon');const sub=L.reduce((a,l)=>a+l.it.price*l.q,0);
-  if(!L.length){$('cartCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Your cart</h2><p>Empty. Walk into Lahon Store and tap an item to add it.</p>`;return}
+  if(!L.length){$('cartCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Your cart</h2><p>Empty. Walk into Lahon Store and tap an item to add it.</p>`+myOrdersHtml();return}
   const need=Math.max(0,shop.freeAbove-sub),pct=Math.min(100,sub/shop.freeAbove*100);
   $('cartCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Your cart</h2><p>From Lahon Store</p>
    ${L.map(l=>`<div class="cl"><img src="${thumb(l.it)}" alt="" width="52" height="42" style="border-radius:8px"><div>${esc(l.it.name)}<small>${rs(l.it.price)}/${esc(l.it.unit)} · ${rs(l.it.price*l.q)}${l.it.inStock?'':' · now out of stock'}</small></div>
@@ -648,12 +714,63 @@ function drawCart(){const L=cartLines(),shop=MARKET.shops.find(s=>s.id==='lahon'
    <div style="margin-top:10px" class="tot g"><span>Items total</span><span>${rs(sub)}</span></div>
    <div class="bar"><i style="width:${pct}%"></i></div>
    <p class="note" style="margin-top:2px">${need>0?`Add ${rs(need)} more for free home delivery. Pick-up from the shop is always free.`:'Free home delivery unlocked. Pick-up from the shop is also free.'}</p>
-   <button class="big" id="orderB">Order on WhatsApp</button>
-   <p class="note">Ordering, delivery choice and credit (khata) are the next steps of this demo.</p>`;
-  $('orderB').onclick=()=>toast('Ordering arrives in step 5')}
+   <button class="big" id="orderB">Checkout · order on WhatsApp</button>`+myOrdersHtml();
+  $('orderB').onclick=openCheckout}
 $('cartCard').addEventListener('click',e=>{const d=e.target.closest('[data-dec]'),i=e.target.closest('[data-inc]');const id=(d||i)?.dataset[d?'dec':'inc'];if(!id)return;const it=itemById(id),st=stepOf(it);
   cart[id]=Math.round(((cart[id]||0)+(i?st:-st))*10)/10;if(cart[id]>it.qty)cart[id]=it.qty;if(cart[id]<=0)delete cart[id];saveCart();drawCart()});
 $('bCart').onclick=()=>{drawCart();openSheet('sCart')};
+function myOrdersHtml(){const L=Orders.list.slice(0,5);if(!L.length)return '';return `<h3>My orders</h3>`+L.map(o=>{const [st,c]=STATUS[o.status]||STATUS.sent;return `<div class="mo"><div><b>${esc(o.id)}</b> · ${rs(o.total)}<small>${esc(when(o.at))} · ${o.lines.length} item${o.lines.length>1?'s':''} · ${o.delivery==='home'?'home delivery':'pick up'}</small></div><span class="pill ${c}">${esc(st)}</span></div>`}).join('')+`<p class="note">The shop answers on WhatsApp. In this showcase, the shopkeeper screen (another tab) can also accept here.</p>`}
+let me={};try{me=JSON.parse(localStorage.getItem('dm-me-v1')||'{}')||{}}catch(e){}
+let co={delivery:'home',pay:'cod'};
+function checkoutTotals(){const shop=MARKET.shops.find(s=>s.id==='lahon');const L=cartLines().filter(l=>l.it.inStock);const sub=L.reduce((a,l)=>a+l.it.price*l.q,0);
+  const fee=co.delivery==='home'&&sub<shop.freeAbove?shop.deliveryFee:0;return {L,sub,fee,total:sub+fee,shop}}
+function openCheckout(){const all=cartLines();const {L,sub,fee,total,shop}=checkoutTotals();const gone=all.filter(l=>!l.it.inStock);
+  if(!L.length){toast('Nothing in stock in your cart');return}
+  $('checkCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Checkout</h2><p>Lahon Store · ${L.length} item${L.length>1?'s':''}</p>
+   ${gone.length?`<p class="warnline">Left out (out of stock): ${gone.map(l=>esc(l.it.name)).join(', ')}</p>`:''}
+   <h3>How do you want it?</h3>
+   <div class="opts">
+    <label class="opt"><input type="radio" name="dl" value="home" ${co.delivery==='home'?'checked':''}><span><b>Home delivery by e-rickshaw</b><small>${sub>=shop.freeAbove?'Free (order above ₹500)':`${rs(shop.deliveryFee)} · free above ₹500`}</small></span></label>
+    <label class="opt"><input type="radio" name="dl" value="pickup" ${co.delivery==='pickup'?'checked':''}><span><b>Pick up from shop</b><small>Always free</small></span></label>
+    <label class="opt off"><input type="radio" disabled><span><b>Shared route delivery</b><small>Coming later: one rider carries several orders on one route, so delivery stays cheap</small></span></label>
+   </div>
+   <h3>Your details</h3>
+   <label class="fld">Name<input id="coName" autocomplete="name" value="${esc(me.name||'')}" placeholder="Your name"></label>
+   <label class="fld">Phone <small>(optional)</small><input id="coPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(me.phone||'')}" placeholder="10-digit mobile"></label>
+   <label class="fld" id="addrF">Address<textarea id="coAddr" rows="2" autocomplete="street-address" placeholder="House, lane, landmark, Duliajan">${esc(me.addr||'')}</textarea></label>
+   <label class="fld">Note for the shop <small>(optional)</small><input id="coNote" placeholder="e.g. call before coming"></label>
+   <h3>Payment</h3>
+   <div class="opts">
+    <label class="opt"><input type="radio" name="pay" value="cod" checked><span><b>Pay on delivery / at the shop</b><small>Cash or UPI to the shopkeeper</small></span></label>
+    <label class="opt off"><input type="radio" disabled><span><b>Buy on credit (khata)</b><small>Next step of this demo</small></span></label>
+   </div>
+   <div id="coTot"></div>
+   <button class="big wa" id="coSend">Send order on WhatsApp</button>
+   <p class="note">WhatsApp opens with the order typed in. Tap <b>Send</b> there to place it.</p>`;
+  const upd=()=>{const t=checkoutTotals();$('coTot').innerHTML=`<div class="tot"><span>Items</span><span>${rs(t.sub)}</span></div><div class="tot"><span>Delivery</span><span>${t.fee?rs(t.fee):'Free'}</span></div><div class="tot g"><span>Total</span><span>${rs(t.total)}</span></div>`;$('addrF').hidden=co.delivery!=='home'};
+  upd();openSheet('sCheck');
+  $('checkCard').onchange=e=>{if(e.target.name==='dl'){co.delivery=e.target.value;upd()}};
+  $('coSend').onclick=sendOrder}
+function sendOrder(){const name=$('coName').value.trim(),phone=$('coPhone').value.trim(),addr=$('coAddr').value.trim(),note=$('coNote').value.trim();
+  if(!name){$('coName').focus();return toast('Please enter your name')}
+  if(co.delivery==='home'&&!addr){$('coAddr').focus();return toast('Please enter your address')}
+  me={name,phone,addr};try{localStorage.setItem('dm-me-v1',JSON.stringify(me))}catch(e){}
+  const {L,sub,fee,total}=checkoutTotals();
+  const id='LS-'+String(Date.now()).slice(-4)+Math.floor(Math.random()*10);
+  const lines=L.map(l=>({id:l.it.id,sku:l.it.sku,name:l.it.name,q:l.q,qty:qLabel(l.it,l.q),price:l.it.price,amount:Math.round(l.it.price*l.q*100)/100}));
+  const order={id,at:Date.now(),shop:'lahon',name,phone,addr:co.delivery==='home'?addr:'',note,delivery:co.delivery,pay:'cod',lines,subtotal:sub,fee,total,status:'sent'};
+  const msg=[`*New order · Lahon Store*`,`Order ${id}`,``,`Name: ${name}`,phone?`Phone: ${phone}`:null,co.delivery==='home'?`Delivery: Home delivery by e-rickshaw`:`Delivery: I will pick up from the shop`,co.delivery==='home'?`Address: ${addr}`:null,``,`*Items*`,
+    ...lines.map((l,i)=>`${i+1}. ${l.name} (${l.sku}) — ${l.qty} = ₹${l.amount}`),``,`Items total: ₹${sub}`,`Delivery: ${fee?'₹'+fee:'Free'}`,`*Total: ₹${total}*`,`Payment: on delivery / at shop (cash or UPI)`,note?`Note: ${note}`:null,``,`_Sent from the Duliajan Market demo_`].filter(x=>x!==null).join('\n');
+  const url='https://wa.me/'+SHOP_WA+'?text='+encodeURIComponent(msg);
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  Orders.add(order);for(const l of L)delete cart[l.it.id];saveCart();
+  $('checkCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Order ${esc(id)} is ready</h2>
+   <p>WhatsApp has opened with your order to Lahon Store. <b>Tap Send in WhatsApp</b> to place it.</p>
+   <div class="tot g"><span>Total</span><span>${rs(total)}</span></div>
+   <a class="big wa lnk" href="${esc(url)}" target="_blank" rel="noopener">Open WhatsApp again</a>
+   <button class="big alt" data-close>Back to the shop</button>`}
+let lastSt={};Orders.on(L=>{for(const o of L){if(lastSt[o.id]&&lastSt[o.id]!==o.status&&o.status!=='sent')toast(`Lahon Store: ${o.id} ${STATUS[o.status][0].toLowerCase()}`);lastSt[o.id]=o.status}
+  if($('sCart').classList.contains('on'))drawCart()});
 
 // quick list
 function drawList(focus){$('listCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Lahon Store · quick list</h2><p>Every item on one page — faster than walking.</p>
@@ -693,7 +810,7 @@ Store.on((ch,remote)=>{for(const it of ch){if(it._mesh){drawItemCard(it._mesh.us
   if(sel&&ch.includes(sel)&&$('sItem').classList.contains('on')){selQ=Math.min(selQ,Math.max(stepOf(sel),sel.qty));drawItemSheet()}
   if($('sCart').classList.contains('on'))drawCart();
   if(remote&&ch.length<=3)toast('Lahon Store updated: '+ch.map(i=>i.name+' '+(i.inStock?rs(i.price):'out of stock')).join(', '))});
-Store.init();
+Store.init();Orders.init();
 
 /* ---------- Loop ---------- */
 function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?78:65;cam.updateProjectionMatrix()}
