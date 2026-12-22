@@ -188,6 +188,8 @@ body.keeper #keeper{display:block;position:fixed;inset:0;overflow-y:auto;touch-a
 .kq.low{border-color:#ffb347;color:#ffcf8a}
 .kt{border:2px solid #7a2219;background:#3a1a16;color:#ffb4a8}.kt.on{border-color:var(--open);background:#14532d;color:#c8ffde}
 .kfoot{margin-top:18px}
+.lo{border:0;background:none;color:var(--gold);text-decoration:underline;font:inherit;font-size:14px;padding:0}
+body.keeper #keeper>p{color:var(--soft)}
 .step input{width:130px;text-align:center;font:inherit;font-size:28px;font-weight:800;padding:8px;border-radius:14px;border:2px solid var(--gold);background:#120604;color:var(--ink)}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
 .quick button{min-width:72px;min-height:50px;border-radius:12px;border:2px solid var(--line);background:#3a160e;font-size:19px;font-weight:800;color:var(--gold)}
@@ -405,12 +407,12 @@ const when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',ho
 /* ---------- Shopkeeper screen (#shopkeeper) ---------- */
 const KEEPER=location.hash==='#shopkeeper';
 addEventListener('hashchange',()=>{if((location.hash==='#shopkeeper')!==KEEPER)location.reload()});
-function initKeeper(){
+function initKeeper(role){role=role||{role:'shop',shop:'lahon'};
   document.body.classList.add('keeper');$('load').style.display='none';
   const K=$('keeper');let filter='all',q='',edit=null;
   const left=it=>(Math.round(it.qty*10)/10)+(it.unit==='kg'?' kg':'');
   const soldStep=it=>1;
-  K.innerHTML=`<header class="kh"><div><b>Lahon Store</b><small>Shopkeeper screen</small></div><a class="kc" href="#">Customer view ›</a></header>
+  K.innerHTML=`<header class="kh"><div><b>Lahon Store</b><small>${role.role==='admin'?'Platform admin view':'Shopkeeper screen'} · <button class="lo" id="kOut">Log out</button></small></div><a class="kc" href="#">Customer view ›</a></header>
    <div id="kStatus" class="kst">Connecting…</div>
    <div class="ktabs"><button data-tab="stock" class="on">Stock</button><button data-tab="orders">Orders <b id="kNew"></b></button><button data-tab="khata">Khata <b id="kKh"></b></button></div>
    <div id="kOrders" hidden></div><div id="kKhata" hidden></div>
@@ -429,6 +431,7 @@ function initKeeper(){
   const visible=it=>(filter==='all'||(filter==='low'&&it.inStock&&it.qty<=5)||(filter==='out'&&!it.inStock)||it.section===filter)&&(!q||it.name.toLowerCase().includes(q));
   function render(){const L=ITEMS.filter(visible);$('kList').innerHTML=L.length?L.map(row).join(''):'<p class="note">Nothing here.</p>'}
   render();
+  $('kOut').onclick=()=>{try{sessionStorage.removeItem('dm-role')}catch(e){}location.reload()};
   $('kq').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
   $('kChips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;$('kChips').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));render()});
   Store.on(ch=>{for(const it of ch){delete thumbCache[it.id];const el=$('k-'+it.id);if(el){if(visible(it))el.outerHTML=row(it);else el.remove()}}
@@ -507,7 +510,31 @@ function keeperKhata(){
     if(d.cash){const a=Khata.get(d.cash);a.payments.push({amount:Khata.due(a),at:Date.now(),confirmed:true,via:'cash'});Khata.persist();kt('Cash payment recorded');return}
     if(d.lim2){const a=Khata.get(d.lim2);const opts=[1000,2000,3000,5000,8000];const i=(opts.indexOf(a.limit)+1)%opts.length;Khata.set(d.lim2,{limit:opts[i]});kt('Limit now ₹'+opts[i].toLocaleString('en-IN'))}});
 }
-if(KEEPER){initKeeper();keeperOrders();keeperKhata();Store.init();Orders.init();Khata.init();return}
+/* ---------- Who may open the shop side ----------
+   Each shop has its own PIN and can change only its own stock, orders and khata.
+   The platform admin PIN opens every shop. Showcase only: on GitHub Pages this
+   check runs in the browser, so a real launch needs a server-side login. */
+const ACCESS={shops:{lahon:'22a4fcf7275a43bc719dd11d09bfb2c74718a6aff6acd40c4c28ec58cb9a1691'},admin:'13bafb12480070c8d91ec65ea10fd9261372386cea4e81791868e751a831934f'};
+async function pinHash(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dm-salt-'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function keeperLogin(done){
+  document.body.classList.add('keeper');$('load').style.display='none';
+  let saved=null;try{saved=JSON.parse(sessionStorage.getItem('dm-role')||'null')}catch(e){}
+  if(saved&&saved.shop==='lahon')return done(saved);
+  let shop='lahon';
+  $('keeper').innerHTML=`<header class="kh"><div><b>Shop login</b><small>Duliajan Market · for shopkeepers</small></div><a class="kc" href="#">Customer view ›</a></header>
+   <p>Choose your shop and enter your PIN. Each shop can change only its own stock, prices, orders and khata.</p>
+   <div class="opts">${MARKET.shops.map(s=>`<label class="opt${s.open?'':' off'}"><input type="radio" name="shop" value="${s.id}" ${s.id==='lahon'?'checked':''} ${s.open?'':'disabled'}><span><b>${esc(s.name)}</b><small>${s.open?'Open on the platform':'Not on the platform yet'}</small></span></label>`).join('')}</div>
+   <label class="fld">PIN<input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="4-digit PIN"></label>
+   <button class="big" id="pinGo">Log in</button><p class="note" id="pinMsg"></p>`;
+  const go=async()=>{const v=$('pin').value.trim();if(!/^\d{4,6}$/.test(v)){$('pinMsg').textContent='Enter your 4-digit PIN.';return}
+    const h=await pinHash(v);let role=null;
+    if(h===ACCESS.admin)role={role:'admin',shop:'lahon'};else if(ACCESS.shops[shop]===h)role={role:'shop',shop};
+    if(!role){$('pin').value='';$('pinMsg').textContent='Wrong PIN. Try again.';return}
+    try{sessionStorage.setItem('dm-role',JSON.stringify(role))}catch(e){}done(role)};
+  $('pinGo').onclick=go;$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  $('keeper').addEventListener('change',e=>{if(e.target.name==='shop')shop=e.target.value});
+}
+if(KEEPER){keeperLogin(role=>{initKeeper(role);keeperOrders();keeperKhata();Store.init();Orders.init();Khata.init()});return}
 
 /* ---------- Renderer ---------- */
 const cvs=document.createElement('canvas');cvs.id='c';document.body.prepend(cvs);
@@ -861,7 +888,7 @@ let lastSt={};Orders.on(L=>{for(const o of L){if(lastSt[o.id]&&lastSt[o.id]!==o.
 function drawList(focus){$('listCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Lahon Store · quick list</h2><p>Every item on one page — faster than walking.</p>
   <div class="chips">${SECTIONS.map(s=>`<button data-jump="${s.id}">${esc(s.name)}</button>`).join('')}</div>
   ${SECTIONS.map(s=>`<h3 id="L-${s.id}">${esc(s.name)}</h3>`+ITEMS.filter(i=>i.section===s.id).map(it=>`<div class="lr"><img src="${thumb(it)}" alt=""><div>${esc(it.name)}<small>${rs(it.price)}/${esc(it.unit)}${it.inStock?(it.qty<=5?' · few left':''):' · out of stock'}${cart[it.id]?' · in cart: '+esc(cart[it.id]):''}</small></div>${it.inStock?`<button data-add="${it.id}" aria-label="Add ${esc(it.name)}">+</button>`:'<button disabled>Out</button>'}</div>`).join('')).join('')}
-  <p class="note">${SAMPLE_NOTE}. <a href="#shopkeeper" style="color:var(--gold)">Open the shopkeeper screen ›</a></p>`;
+  <p class="note">${SAMPLE_NOTE}. <a href="#shopkeeper" style="color:var(--gold)">Shopkeeper login ›</a></p>`;
   if(focus)setTimeout(()=>$('L-'+focus)?.scrollIntoView({block:'start'}),30)}
 $('listCard').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(j){$('L-'+j.dataset.jump).scrollIntoView({block:'start',behavior:'smooth'});return}
   const a=e.target.closest('[data-add]');if(a){const it=itemById(a.dataset.add);cart[it.id]=Math.min(it.qty,(cart[it.id]||0)+stepOf(it));saveCart();const top=$('listCard').scrollTop;drawList();$('listCard').scrollTop=top;toast('Added: '+it.name)}});
@@ -869,7 +896,7 @@ $('listBtn').onclick=()=>{drawList();openSheet('sList')};
 
 // map
 function drawMap(){const w=cur;let html=`<button class="x" data-close aria-label="Close">×</button><h2>Map · ${esc(w.title)}</h2>`;
-  if(w.isShop){html+=`<p>Tap a section to walk straight to its shelf.</p>`+SECTIONS.map(s=>`<button class="row" data-sec="${s.id}"><i>${esc(s.name[0])}</i><div>${esc(s.name)}<small>${ITEMS.filter(i=>i.section===s.id).length} items${s.sub?' · '+esc(s.sub):''}</small></div><em class="${s.special?'ok':''}">Go</em></button>`).join('')+`<a class="row" href="#shopkeeper" style="text-decoration:none;border-color:var(--open)"><i>₹</i><div>Shopkeeper screen<small>Change price & stock — shelves update live</small></div><em class="ok">Open</em></a>`}
+  if(w.isShop){html+=`<p>Tap a section to walk straight to its shelf.</p>`+SECTIONS.map(s=>`<button class="row" data-sec="${s.id}"><i>${esc(s.name[0])}</i><div>${esc(s.name)}<small>${ITEMS.filter(i=>i.section===s.id).length} items${s.sub?' · '+esc(s.sub):''}</small></div><em class="${s.special?'ok':''}">Go</em></button>`).join('')+`<a class="row" href="#shopkeeper" style="text-decoration:none;border-color:var(--open)"><i>₹</i><div>Shopkeeper login<small>For the shop: price, stock, orders, khata</small></div><em class="ok">Open</em></a>`}
   else{html+=`<p>Tap a place to walk straight to it.</p><div class="plan">`+w.portals.map((p,i)=>{const lx=50+p.front.x/w.X*44,ly=50+p.front.z/w.Z*44;return `<button data-p="${i}" class="${p.open&&!/hall$/i.test(p.name)?'ok':''}" style="left:${lx}%;top:${ly}%">${esc(p.name)}${p.open?'':'<br><small>soon</small>'}</button>`}).join('')+`<div class="you" style="left:${50+P.x/w.X*44}%;top:${50+P.z/w.Z*44}%"></div></div>`}
   $('mapCard').innerHTML=html}
 $('mapCard').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){faceFront(cur.portals[+b.dataset.p]);closeSheets();return}const s=e.target.closest('[data-sec]');if(s){goSection(s.dataset.sec);closeSheets()}});
