@@ -130,11 +130,15 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .fld input:focus,.fld textarea:focus{border-color:var(--gold)}
 .warnline{background:#5c3a0a;color:#ffe3b0;border-radius:10px;padding:6px 10px}
 .big.wa{background:#25d366;color:#05220f}
+.crl{background:#173d27;color:#c8ffde;border-radius:10px;padding:6px 10px;font-size:15px;margin:6px 0}.crl.warn{background:#5c3a0a;color:#ffe3b0}
+.quick button.sel{background:var(--gold);color:#2a1208}
+.kab .alt{background:#3a160e;border:2px solid var(--line);color:var(--gold)}
+ul.kl{list-style:none;margin:4px 0;padding:0}ul.kl li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed rgba(244,181,68,.2)}
 a.big.lnk{display:grid;place-items:center;text-decoration:none;margin:10px 0}
 .pill{flex:none;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;background:#5c3a0a;color:#ffe3b0}
 .pill.ok{background:var(--open);color:#06210f}.pill.no{background:#7a2219;color:#ffd5cf}
 .mo{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(244,181,68,.15);line-height:1.2}.mo div{flex:1}.mo small{display:block;color:#e8cfa8;font-size:14px}
-.ktabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.ktabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:0 0 10px}
 .ktabs button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:#2e110b;font-size:19px;font-weight:800;color:var(--gold)}
 .ktabs button.on{background:var(--gold);color:#2a1208}
 .ktabs b{display:none;min-width:26px;height:26px;line-height:26px;border-radius:13px;background:#e0675a;color:#fff;font-size:15px;margin-left:4px}
@@ -377,6 +381,23 @@ const Orders={list:[],subs:[],
   refresh(){const before=JSON.stringify(this.list);this.load();if(JSON.stringify(this.list)!==before)this.emit()},
   add(o){this.list.unshift(o);this.persist();this.emit()},
   set(id,patch){const o=this.list.find(x=>x.id===id);if(!o)return;Object.assign(o,patch);this.persist();this.emit()}};
+/* ---------- Khata (shop's own credit book). The platform never lends: the shop
+   decides who gets a khata and how much. Kept in this browser for the showcase. */
+const SHOP_UPI='';            // the shop's UPI ID goes here in a live version
+const Khata={acc:{},subs:[],
+  key:ph=>String(ph||'').replace(/\D/g,'').slice(-10),
+  on(f){this.subs.push(f)},emit(){this.subs.forEach(f=>f(this.acc))},
+  load(){try{const v=JSON.parse(localStorage.getItem('dm-khata-v1')||'{}');this.acc=v&&typeof v==='object'?v:{}}catch(e){this.acc={}}},
+  persist(){try{localStorage.setItem('dm-khata-v1',JSON.stringify(this.acc))}catch(e){}try{this.bc&&this.bc.postMessage(1)}catch(e){}this.emit()},
+  refresh(){const b=JSON.stringify(this.acc);this.load();if(JSON.stringify(this.acc)!==b)this.emit()},
+  init(){this.load();try{this.bc=new BroadcastChannel('dm-khata');this.bc.onmessage=()=>this.refresh()}catch(e){}
+    addEventListener('storage',e=>{if(e.key==='dm-khata-v1')this.refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.refresh()});this.emit()},
+  get(ph){return this.acc[this.key(ph)]||null},
+  request(name,ph,addr){const k=this.key(ph);this.acc[k]={phone:k,name,addr:addr||'',status:'requested',limit:0,requestedAt:Date.now(),entries:[],payments:[]};this.persist()},
+  set(ph,patch){const a=this.get(ph);if(!a)return;Object.assign(a,patch);this.persist()},
+  due(a){if(!a)return 0;const d=a.entries.reduce((x,e)=>x+e.amount,0)-a.payments.filter(p=>p.confirmed).reduce((x,p)=>x+p.amount,0);return Math.max(0,Math.round(d*100)/100)},
+  pendingPay(a){return a?a.payments.filter(p=>!p.confirmed).reduce((x,p)=>x+p.amount,0):0},
+  free(a){return a&&a.status==='active'?Math.max(0,a.limit-this.due(a)):0}};
 const qLabel=(it,q)=>it.loose&&it.unit==='kg'?q+' kg':q+' × '+it.unit;
 const STATUS={sent:['Waiting for shop','wait'],accepted:['Accepted by shop','ok'],declined:['Declined by shop','no'],done:['Delivered / picked up','ok']};
 const when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
@@ -391,8 +412,8 @@ function initKeeper(){
   const soldStep=it=>1;
   K.innerHTML=`<header class="kh"><div><b>Lahon Store</b><small>Shopkeeper screen</small></div><a class="kc" href="#">Customer view ›</a></header>
    <div id="kStatus" class="kst">Connecting…</div>
-   <div class="ktabs"><button data-tab="stock" class="on">Stock</button><button data-tab="orders">Orders <b id="kNew"></b></button></div>
-   <div id="kOrders" hidden></div>
+   <div class="ktabs"><button data-tab="stock" class="on">Stock</button><button data-tab="orders">Orders <b id="kNew"></b></button><button data-tab="khata">Khata <b id="kKh"></b></button></div>
+   <div id="kOrders" hidden></div><div id="kKhata" hidden></div>
    <div id="kStock">
    <input id="kq" type="search" placeholder="Find an item" autocomplete="off">
    <div class="chips" id="kChips">${[['all','All items'],['low','Few left'],['out','Out of stock'],...SECTIONS.map(s=>[s.id,s.name])].map(([v,t])=>`<button data-f="${v}" class="${v==='all'?'on':''}">${esc(t)}</button>`).join('')}</div>
@@ -444,18 +465,49 @@ function keeperOrders(){
     <ul>${o.lines.map(l=>`<li><span>${esc(l.name)} · ${esc(l.qty)}</span><span>${rs(l.amount)}</span></li>`).join('')}</ul>
     <div class="tot"><span>Items ${rs(o.subtotal)}${o.fee?' + delivery '+rs(o.fee):''}</span><b>${rs(o.total)}</b></div>
     ${o.note?`<p><small>Note: ${esc(o.note)}</small></p>`:''}
-    ${o.status==='sent'?`<div class="kab"><button class="no" data-o="${esc(o.id)}" data-s="declined">Decline</button><button class="yes" data-o="${esc(o.id)}" data-s="accepted">Accept order</button></div>`:o.status==='accepted'?`<div class="kab"><button class="yes" data-o="${esc(o.id)}" data-s="done">${o.delivery==='home'?'Mark delivered':'Mark picked up'}</button></div>`:''}</div>`};
+    ${o.pay==='credit'?`<p class="crl ${o.credit==='over'?'warn':''}">${o.credit==='over'?`On khata · over the limit by ${rs(o.overBy||0)}. Accept only if you trust this customer.`:'On khata · within the credit limit, approved automatically'}</p>`:''}
+    ${o.status==='sent'?`<div class="kab"><button class="no" data-o="${esc(o.id)}" data-s="declined">${o.credit==='over'?'Decline credit':'Decline'}</button><button class="yes" data-o="${esc(o.id)}" data-s="accepted">${o.pay==='credit'?'Accept on khata':'Accept order'}</button></div>`:o.status==='accepted'?`<div class="kab"><button class="yes" data-o="${esc(o.id)}" data-s="done">${o.delivery==='home'?'Mark delivered':'Mark picked up'}</button></div>`:''}</div>`};
   const draw=L=>{const n=L.filter(o=>o.status==='sent').length;$('kNew').textContent=n?n:'';$('kNew').style.display=n?'inline-block':'none';
     box.innerHTML=L.length?L.map(card).join(''):'<p class="note">No orders yet. Place one from the customer view (cart → Order on WhatsApp) and it shows up here.</p>'};
   let seen=null;Orders.on(L=>{draw(L);const n=L.filter(o=>o.status==='sent').length;if(seen!==null&&n>seen){const el=$('toast');el.textContent='New order received!';el.style.display='block';setTimeout(()=>el.style.display='none',2200)}seen=n});
   box.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=Orders.list.find(x=>x.id===b.dataset.o);if(!o)return;const s=b.dataset.s;
-    if(s==='accepted'){for(const l of o.lines){const it=itemById(l.id);if(it)Store.save(it,{qty:Math.max(0,it.qty-l.q)})}}
+    if(s==='accepted'){for(const l of o.lines){const it=itemById(l.id);if(it)Store.save(it,{qty:Math.max(0,it.qty-l.q)})}
+      if(o.pay==='credit'){const a=Khata.get(o.phone);if(a&&!a.entries.some(x=>x.orderId===o.id)){a.entries.push({orderId:o.id,amount:o.total,at:Date.now()});Khata.persist()}}}
     Orders.set(o.id,{status:s,updatedAt:Date.now()});
     const el=$('toast');el.textContent=s==='accepted'?'Order accepted · stock reduced':s==='declined'?'Order declined':'Order completed';el.style.display='block';setTimeout(()=>el.style.display='none',1800)});
   document.querySelector('.ktabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.ktabs button').forEach(x=>x.classList.toggle('on',x===b));
-    $('kStock').hidden=b.dataset.tab!=='stock';$('kOrders').hidden=b.dataset.tab!=='orders'});
+    $('kStock').hidden=b.dataset.tab!=='stock';$('kOrders').hidden=b.dataset.tab!=='orders';$('kKhata').hidden=b.dataset.tab!=='khata'});
 }
-if(KEEPER){initKeeper();keeperOrders();Store.init();Orders.init();return}
+function keeperKhata(){
+  const box=$('kKhata');let limitFor=null;
+  const kt=t=>{const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(kt.t);kt.t=setTimeout(()=>el.style.display='none',1900)};
+  const acct=a=>{const due=Khata.due(a),pend=Khata.pendingPay(a),pct=a.limit?Math.min(100,due/a.limit*100):0;
+    if(a.status==='requested')return `<div class="ko new"><div class="koh"><b>${esc(a.name)}</b><span class="pill">New khata request</span></div>
+      <p><small>${esc(a.phone)}${a.addr?' · '+esc(a.addr):''} · asked ${esc(when(a.requestedAt))}</small></p>
+      <p>Set a monthly credit limit. Orders up to this amount are approved automatically.</p>
+      <div class="quick">${[1000,2000,3000,5000].map(v=>`<button data-lim="${v}" data-ph="${esc(a.phone)}" class="${limitFor&&limitFor.ph===a.phone&&limitFor.v===v?'sel':''}">₹${v.toLocaleString('en-IN')}</button>`).join('')}</div>
+      <div class="kab"><button class="no" data-kd="${esc(a.phone)}">Decline</button><button class="yes" data-ka="${esc(a.phone)}">Accept khata</button></div></div>`;
+    if(a.status==='declined')return `<div class="ko"><div class="koh"><b>${esc(a.name)}</b><span class="pill no">Declined</span></div><p><small>${esc(a.phone)}</small></p><div class="kab"><button class="yes" data-reopen="${esc(a.phone)}">Review again</button></div></div>`;
+    return `<div class="ko"><div class="koh"><b>${esc(a.name)}</b><span class="pill ok">Khata open</span></div><p><small>${esc(a.phone)}${a.addr?' · '+esc(a.addr):''}</small></p>
+      <div class="tot"><span>Due now</span><b>${rs(due)}</b></div><div class="bar"><i style="width:${pct}%;${pct>85?'background:#e0675a':''}"></i></div>
+      <div class="tot"><span>Limit ${rs(a.limit)}</span><span>Free ${rs(Khata.free(a))}</span></div>
+      ${a.entries.length?`<ul>${a.entries.slice(-6).map(e=>`<li><span>${esc(e.orderId)} · ${esc(when(e.at))}</span><span>${rs(e.amount)}</span></li>`).join('')}</ul>`:''}
+      ${pend?`<p class="crl">Customer says they paid ${rs(pend)} by UPI. Check your UPI app, then confirm.</p><div class="kab"><button class="yes" data-conf="${esc(a.phone)}">Payment received ${rs(pend)}</button></div>`:''}
+      <div class="kab"><button class="alt" data-lim2="${esc(a.phone)}">Change limit</button>${due?`<button class="alt" data-cash="${esc(a.phone)}">Paid in cash ${rs(due)}</button>`:''}</div></div>`};
+  const draw=()=>{const L=Object.values(Khata.acc).sort((x,y)=>(x.status==='requested'?0:1)-(y.status==='requested'?0:1)||y.requestedAt-x.requestedAt);
+    const n=L.filter(a=>a.status==='requested'||Khata.pendingPay(a)).length;$('kKh').textContent=n||'';$('kKh').style.display=n?'inline-block':'none';
+    box.innerHTML=`<p class="note" style="margin-top:0">This is your own khata book. You decide who gets credit and how much. Customers pay you at month end.</p>`+(L.length?L.map(acct).join(''):'<p class="note">No khata requests yet. A customer can ask for one at the billing counter in the shop.</p>')};
+  let seen=null;Khata.on(()=>{draw();const n=Object.values(Khata.acc).filter(a=>a.status==='requested').length;if(seen!==null&&n>seen)kt('New khata request!');seen=n});
+  box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+    if(d.lim){limitFor={ph:d.ph,v:+d.lim};draw();return}
+    if(d.ka){const v=limitFor&&limitFor.ph===d.ka?limitFor.v:0;if(!v)return kt('First choose a credit limit');Khata.set(d.ka,{status:'active',limit:v,openedAt:Date.now()});limitFor=null;kt('Khata opened · limit ₹'+v.toLocaleString('en-IN'));return}
+    if(d.kd){Khata.set(d.kd,{status:'declined'});kt('Khata request declined');return}
+    if(d.reopen){Khata.set(d.reopen,{status:'requested'});return}
+    if(d.conf){const a=Khata.get(d.conf);a.payments.forEach(p=>p.confirmed=true);Khata.persist();kt('Payment confirmed');return}
+    if(d.cash){const a=Khata.get(d.cash);a.payments.push({amount:Khata.due(a),at:Date.now(),confirmed:true,via:'cash'});Khata.persist();kt('Cash payment recorded');return}
+    if(d.lim2){const a=Khata.get(d.lim2);const opts=[1000,2000,3000,5000,8000];const i=(opts.indexOf(a.limit)+1)%opts.length;Khata.set(d.lim2,{limit:opts[i]});kt('Limit now ₹'+opts[i].toLocaleString('en-IN'))}});
+}
+if(KEEPER){initKeeper();keeperOrders();keeperKhata();Store.init();Orders.init();Khata.init();return}
 
 /* ---------- Renderer ---------- */
 const cvs=document.createElement('canvas');cvs.id='c';document.body.prepend(cvs);
@@ -602,8 +654,8 @@ const cardMeshes=[];
  // billing counter + shop sign
  {const c=new THREE.Group();c.position.set(-4.6,0,4.9);w.group.add(c);box(c,3,1.05,.9,M('#6b2a17'),0,.525,0);box(c,3.1,.06,1,M('#e8d4a8'),0,1.08,0);
   box(c,.5,.35,.4,M('#222'),-.8,1.28,0);box(c,.9,.06,.6,M('#f4b544'),.6,1.12,0);
-  plane(c,2.4,.6,basic(label([{t:'Billing counter',size:92},{t:'Checkout & order here',size:50,weight:600,color:'#f4b544'}],{w:1024,h:240})),0,.6,.46);w.solids.push({x0:-6.2,x1:-3.0,z0:4.3,z1:5.5});
-  const BP={name:'Billing counter',open:true,hint:'Tap the hand to see your cart & order',act:()=>{drawCart();openSheet('sCart')},front:new THREE.Vector3(-4.6,0,3.9),ry:Math.PI};
+  plane(c,2.4,.6,basic(label([{t:'Billing counter',size:92},{t:'Checkout · Khata (credit)',size:50,weight:600,color:'#f4b544'}],{w:1024,h:240})),0,.6,.46);w.solids.push({x0:-6.2,x1:-3.0,z0:4.3,z1:5.5});
+  const BP={name:'Billing counter',open:true,hint:'Tap the hand: order or open your khata',act:openCounter,front:new THREE.Vector3(-4.6,0,3.9),ry:Math.PI};
   w.portals.push(BP);c.children.forEach(m=>{m.userData.portal=BP;w.picks.push(m)})}
  // sacks near door
  for(let i=0;i<4;i++){const it=ITEMS.find(x=>x.id===['lahon-ranjit','lahon-sugar','lahon-masoor','lahon-gur'][i]);const sk=new THREE.Mesh(new THREE.CylinderGeometry(.33,.42,.85,12),M('#d9c49a'));sk.position.set(3.4+(i%2)*.8,.42,4.4+(i>1?.8:0));w.group.add(sk);const top=new THREE.Mesh(new THREE.CircleGeometry(.32,14),M(it.color));top.rotation.x=-Math.PI/2;top.position.set(sk.position.x,.86,sk.position.z);w.group.add(top)}
@@ -719,12 +771,42 @@ function drawCart(){const L=cartLines(),shop=MARKET.shops.find(s=>s.id==='lahon'
 $('cartCard').addEventListener('click',e=>{const d=e.target.closest('[data-dec]'),i=e.target.closest('[data-inc]');const id=(d||i)?.dataset[d?'dec':'inc'];if(!id)return;const it=itemById(id),st=stepOf(it);
   cart[id]=Math.round(((cart[id]||0)+(i?st:-st))*10)/10;if(cart[id]>it.qty)cart[id]=it.qty;if(cart[id]<=0)delete cart[id];saveCart();drawCart()});
 $('bCart').onclick=()=>{drawCart();openSheet('sCart')};
+function openCounter(){const a=Khata.get(me.phone);$('infoCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Billing counter</h2><p>Lahon Store</p>
+  <button class="row" id="cOrder"><i>₹</i><div>Checkout my cart<small>${cartLines().length?cartLines().length+' item(s) in cart':'Cart is empty'}</small></div><em class="ok">Go</em></button>
+  <button class="row" id="cKhata"><i>K</i><div>My khata (credit)<small>${a?(a.status==='active'?'Due '+rs(Khata.due(a))+' · limit '+rs(a.limit):a.status==='requested'?'Request waiting for the shopkeeper':'Request declined'):'Ask Lahon Store for credit'}</small></div><em class="ok">Open</em></button>`;
+  openSheet('sInfo');$('cOrder').onclick=()=>{drawCart();openSheet('sCart')};$('cKhata').onclick=drawKhata}
+function drawKhata(){const a=Khata.get(me.phone);let h=`<button class="x" data-close aria-label="Close">×</button><h2>My khata · Lahon Store</h2>`;
+  if(!a){h+=`<p>Buy now, pay the shop once at the end of the month. This is Lahon Store’s own credit book, the same as the paper khata. The shopkeeper decides whether to give it and sets your limit.</p>
+    <label class="fld">Name<input id="kName" autocomplete="name" value="${esc(me.name||'')}"></label>
+    <label class="fld">Phone<input id="kPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(me.phone||'')}" placeholder="10-digit mobile"></label>
+    <label class="fld">Address <small>(optional)</small><input id="kAddr" value="${esc(me.addr||'')}"></label>
+    <button class="big" id="kReq">Request a khata</button>`}
+  else if(a.status==='requested')h+=`<p>Your request has gone to the shopkeeper.</p><div class="tot"><span>Status</span><span class="pill">Waiting for shopkeeper</span></div><p class="note">You’ll see the limit here as soon as Lahon Store accepts.</p>`;
+  else if(a.status==='declined')h+=`<p>Lahon Store has not opened a khata for you for now. You can still order and pay on delivery.</p>`;
+  else{const due=Khata.due(a),pend=Khata.pendingPay(a),pct=Math.min(100,due/a.limit*100);const mon=new Date().toLocaleString('en-IN',{month:'long'});
+    h+=`<p>${esc(a.name)} · ${esc(a.phone)}</p><div class="tot g"><span>${esc(mon)} bill</span><span>${rs(due)}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div><div class="tot"><span>Limit ${rs(a.limit)}</span><span>Can still use ${rs(Khata.free(a))}</span></div>
+      ${a.entries.length?`<h3>Credit orders</h3><ul class="kl">${a.entries.map(e=>`<li><span>${esc(e.orderId)} · ${esc(when(e.at))}</span><span>${rs(e.amount)}</span></li>`).join('')}</ul>`:'<p class="note">No credit orders yet. Choose “Buy on credit” at checkout.</p>'}
+      ${pend?`<p class="crl">You marked ${rs(pend)} as paid. Waiting for the shopkeeper to confirm.</p>`:due?`<button class="big" id="kPay">Pay ${rs(due)} by UPI</button>`:''}
+      <p class="note">One bill at month end. Pay by UPI, or in cash at the shop.</p>`}
+  $('infoCard').innerHTML=h;openSheet('sInfo');
+  if($('kReq'))$('kReq').onclick=()=>{const n=$('kName').value.trim(),ph=Khata.key($('kPhone').value),ad=$('kAddr').value.trim();if(!n)return toast('Please enter your name');if(ph.length<10)return toast('Please enter a 10-digit phone');
+    me=Object.assign({},me,{name:n,phone:ph,addr:me.addr||ad});try{localStorage.setItem('dm-me-v1',JSON.stringify(me))}catch(e){}Khata.request(n,ph,ad);drawKhata();toast('Khata request sent to Lahon Store')};
+  if($('kPay'))$('kPay').onclick=()=>payUpi(a)}
+function payUpi(a){const due=Khata.due(a);const link=SHOP_UPI?`upi://pay?pa=${encodeURIComponent(SHOP_UPI)}&pn=${encodeURIComponent('Lahon Store')}&am=${due}&cu=INR&tn=${encodeURIComponent('Khata '+a.phone)}`:'';
+  $('infoCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Pay ${rs(due)} by UPI</h2>
+   ${link?`<a class="big lnk" href="${esc(link)}">Open my UPI app</a>`:`<p>In the live version this button opens Google Pay, PhonePe or BHIM with <b>${rs(due)}</b> to Lahon Store already filled in. You only enter your UPI PIN.</p><p class="note">Showcase: no UPI ID is set, so no money moves.</p>`}
+   <button class="big alt" id="kPaid">I have paid</button><p class="note">The shopkeeper checks their UPI app and confirms the payment.</p>`;
+  $('kPaid').onclick=()=>{a.payments.push({amount:due,at:Date.now(),confirmed:false,via:'upi'});Khata.persist();drawKhata();toast('Sent to shopkeeper to confirm')}}
+let lastKh=null;Khata.on(()=>{const a=Khata.get(me.phone);const st=a?a.status+'|'+a.limit+'|'+Khata.due(a)+'|'+Khata.pendingPay(a):'';
+  if(lastKh!==null&&a&&st!==lastKh){const prev=lastKh.split('|')[0];if(prev==='requested'&&a.status==='active')toast('Lahon Store opened your khata · limit '+rs(a.limit));else if(prev==='requested'&&a.status==='declined')toast('Lahon Store declined the khata request');else if(+lastKh.split('|')[3]>0&&!Khata.pendingPay(a))toast('Lahon Store confirmed your payment')}
+  lastKh=st;if($('sInfo').classList.contains('on')&&$('infoCard').querySelector('h2')?.textContent.startsWith('My khata'))drawKhata()});
 function myOrdersHtml(){const L=Orders.list.slice(0,5);if(!L.length)return '';return `<h3>My orders</h3>`+L.map(o=>{const [st,c]=STATUS[o.status]||STATUS.sent;return `<div class="mo"><div><b>${esc(o.id)}</b> · ${rs(o.total)}<small>${esc(when(o.at))} · ${o.lines.length} item${o.lines.length>1?'s':''} · ${o.delivery==='home'?'home delivery':'pick up'}</small></div><span class="pill ${c}">${esc(st)}</span></div>`}).join('')+`<p class="note">The shop answers on WhatsApp. In this showcase, the shopkeeper screen (another tab) can also accept here.</p>`}
 let me={};try{me=JSON.parse(localStorage.getItem('dm-me-v1')||'{}')||{}}catch(e){}
 let co={delivery:'home',pay:'cod'};
 function checkoutTotals(){const shop=MARKET.shops.find(s=>s.id==='lahon');const L=cartLines().filter(l=>l.it.inStock);const sub=L.reduce((a,l)=>a+l.it.price*l.q,0);
   const fee=co.delivery==='home'&&sub<shop.freeAbove?shop.deliveryFee:0;return {L,sub,fee,total:sub+fee,shop}}
-function openCheckout(){const all=cartLines();const {L,sub,fee,total,shop}=checkoutTotals();const gone=all.filter(l=>!l.it.inStock);
+function openCheckout(){const kh=Khata.get(me.phone);if(!kh||kh.status!=='active')co.pay='cod';const all=cartLines();const {L,sub,fee,total,shop}=checkoutTotals();const gone=all.filter(l=>!l.it.inStock);
   if(!L.length){toast('Nothing in stock in your cart');return}
   $('checkCard').innerHTML=`<button class="x" data-close aria-label="Close">×</button><h2>Checkout</h2><p>Lahon Store · ${L.length} item${L.length>1?'s':''}</p>
    ${gone.length?`<p class="warnline">Left out (out of stock): ${gone.map(l=>esc(l.it.name)).join(', ')}</p>`:''}
@@ -741,26 +823,29 @@ function openCheckout(){const all=cartLines();const {L,sub,fee,total,shop}=check
    <label class="fld">Note for the shop <small>(optional)</small><input id="coNote" placeholder="e.g. call before coming"></label>
    <h3>Payment</h3>
    <div class="opts">
-    <label class="opt"><input type="radio" name="pay" value="cod" checked><span><b>Pay on delivery / at the shop</b><small>Cash or UPI to the shopkeeper</small></span></label>
-    <label class="opt off"><input type="radio" disabled><span><b>Buy on credit (khata)</b><small>Next step of this demo</small></span></label>
+    <label class="opt"><input type="radio" name="pay" value="cod" ${co.pay!=='credit'?'checked':''}><span><b>Pay on delivery / at the shop</b><small>Cash or UPI to the shopkeeper</small></span></label>
+    ${kh&&kh.status==='active'?`<label class="opt"><input type="radio" name="pay" value="credit" ${co.pay==='credit'?'checked':''}><span><b>Buy on credit (khata)</b><small>You can still use ${rs(Khata.free(kh))} of ${rs(kh.limit)}. Pay once at month end.</small></span></label>`
+     :`<label class="opt off"><input type="radio" disabled><span><b>Buy on credit (khata)</b><small>${kh&&kh.status==='requested'?'Your khata request is waiting for the shopkeeper':'Ask for a khata at the billing counter first'}</small></span></label>`}
    </div>
    <div id="coTot"></div>
    <button class="big wa" id="coSend">Send order on WhatsApp</button>
    <p class="note">WhatsApp opens with the order typed in. Tap <b>Send</b> there to place it.</p>`;
-  const upd=()=>{const t=checkoutTotals();$('coTot').innerHTML=`<div class="tot"><span>Items</span><span>${rs(t.sub)}</span></div><div class="tot"><span>Delivery</span><span>${t.fee?rs(t.fee):'Free'}</span></div><div class="tot g"><span>Total</span><span>${rs(t.total)}</span></div>`;$('addrF').hidden=co.delivery!=='home'};
+  const upd=()=>{const t=checkoutTotals();$('coTot').innerHTML=`<div class="tot"><span>Items</span><span>${rs(t.sub)}</span></div><div class="tot"><span>Delivery</span><span>${t.fee?rs(t.fee):'Free'}</span></div><div class="tot g"><span>Total</span><span>${rs(t.total)}</span></div>${co.pay==='credit'?(()=>{const k=Khata.get(me.phone),f=Khata.free(k);return t.total<=f?'<p class="crl">Within your khata limit: approved automatically.</p>':`<p class="crl warn">This is ${rs(t.total-f)} over your khata limit. The shopkeeper will decide.</p>`})():''}`;$('addrF').hidden=co.delivery!=='home'};
   upd();openSheet('sCheck');
-  $('checkCard').onchange=e=>{if(e.target.name==='dl'){co.delivery=e.target.value;upd()}};
+  $('checkCard').onchange=e=>{if(e.target.name==='dl'){co.delivery=e.target.value;upd()}if(e.target.name==='pay'){co.pay=e.target.value;upd()}};
   $('coSend').onclick=sendOrder}
 function sendOrder(){const name=$('coName').value.trim(),phone=$('coPhone').value.trim(),addr=$('coAddr').value.trim(),note=$('coNote').value.trim();
   if(!name){$('coName').focus();return toast('Please enter your name')}
   if(co.delivery==='home'&&!addr){$('coAddr').focus();return toast('Please enter your address')}
+  if(co.pay==='credit'&&Khata.key(phone)!==Khata.key(me.phone)){$('coPhone').value=me.phone;return toast('For credit, use the phone number of your khata')}
   me={name,phone,addr};try{localStorage.setItem('dm-me-v1',JSON.stringify(me))}catch(e){}
   const {L,sub,fee,total}=checkoutTotals();
   const id='LS-'+String(Date.now()).slice(-4)+Math.floor(Math.random()*10);
   const lines=L.map(l=>({id:l.it.id,sku:l.it.sku,name:l.it.name,q:l.q,qty:qLabel(l.it,l.q),price:l.it.price,amount:Math.round(l.it.price*l.q*100)/100}));
-  const order={id,at:Date.now(),shop:'lahon',name,phone,addr:co.delivery==='home'?addr:'',note,delivery:co.delivery,pay:'cod',lines,subtotal:sub,fee,total,status:'sent'};
+  const order={id,at:Date.now(),shop:'lahon',name,phone,addr:co.delivery==='home'?addr:'',note,delivery:co.delivery,pay:co.pay,lines,subtotal:sub,fee,total,status:'sent'};
+  if(co.pay==='credit'){const k=Khata.get(phone),f=Khata.free(k);order.credit=total<=f?'auto':'over';if(order.credit==='over')order.overBy=Math.round((total-f)*100)/100}
   const msg=[`*New order · Lahon Store*`,`Order ${id}`,``,`Name: ${name}`,phone?`Phone: ${phone}`:null,co.delivery==='home'?`Delivery: Home delivery by e-rickshaw`:`Delivery: I will pick up from the shop`,co.delivery==='home'?`Address: ${addr}`:null,``,`*Items*`,
-    ...lines.map((l,i)=>`${i+1}. ${l.name} (${l.sku}) — ${l.qty} = ₹${l.amount}`),``,`Items total: ₹${sub}`,`Delivery: ${fee?'₹'+fee:'Free'}`,`*Total: ₹${total}*`,`Payment: on delivery / at shop (cash or UPI)`,note?`Note: ${note}`:null,``,`_Sent from the Duliajan Market demo_`].filter(x=>x!==null).join('\n');
+    ...lines.map((l,i)=>`${i+1}. ${l.name} (${l.sku}) — ${l.qty} = ₹${l.amount}`),``,`Items total: ₹${sub}`,`Delivery: ${fee?'₹'+fee:'Free'}`,`*Total: ₹${total}*`,co.pay==='credit'?`Payment: *On my khata (credit)*${order.credit==='over'?` — over my limit by ₹${order.overBy}, please confirm`:' — within my limit'}`:`Payment: on delivery / at shop (cash or UPI)`,note?`Note: ${note}`:null,``,`_Sent from the Duliajan Market demo_`].filter(x=>x!==null).join('\n');
   const url='https://wa.me/'+SHOP_WA+'?text='+encodeURIComponent(msg);
   const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
   Orders.add(order);for(const l of L)delete cart[l.it.id];saveCart();
@@ -810,7 +895,8 @@ Store.on((ch,remote)=>{for(const it of ch){if(it._mesh){drawItemCard(it._mesh.us
   if(sel&&ch.includes(sel)&&$('sItem').classList.contains('on')){selQ=Math.min(selQ,Math.max(stepOf(sel),sel.qty));drawItemSheet()}
   if($('sCart').classList.contains('on'))drawCart();
   if(remote&&ch.length<=3)toast('Lahon Store updated: '+ch.map(i=>i.name+' '+(i.inStock?rs(i.price):'out of stock')).join(', '))});
-Store.init();Orders.init();
+Store.init();Orders.init();Khata.init();
+window.DM={openCounter,drawKhata};
 
 /* ---------- Loop ---------- */
 function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?78:65;cam.updateProjectionMatrix()}
