@@ -506,7 +506,7 @@ function drive(dt){
   const L=key.ArrowLeft||key.KeyA||tch.L,Rr=key.ArrowRight||key.KeyD||tch.R,Bk=key.ArrowDown||key.KeyS||tch.B||tch.halt,G=!Bk&&(key.ArrowUp||key.KeyW||tch.G),hb=key.Space||tch.D;
   const sn=sin(S.h),cs=cos(S.h);let vf=S.vx*sn+S.vz*cs,vl=S.vx*cs-S.vz*sn;if(tch.halt&&vf<1)tch.halt=0;const sp=abs(vf),gy=ground(S.x,S.z),off=ground.d>4.6,wet=U.uWet.value,v0=vf;
   const air=S.y>gy+.25;
-  if(!air){if(G)vf+=(vf<0?17:10.5*(1-vf/(off?27:50)))*dt;if(Bk)vf+=vf>.4?-17*dt:-6*(1+vf/11)*dt;if(!G&&!Bk)vf-=vf*.32*dt;vf-=vf*(off?.42:.03)*dt;if(hb)vf-=vf*.45*dt;}
+  if(!air){if(G)vf+=(vf<0?17:7.5*(1-vf/(off?18:28)))*dt;if(Bk)vf+=vf>.4?-17*dt:-6*(1+vf/11)*dt;if(!G&&!Bk)vf-=vf*.32*dt;vf-=vf*(off?.42:.03)*dt;if(hb)vf-=vf*.45*dt;}
   const want=((L?1:0)-(Rr?1:0)-(tch.S||0))*.56/(1+sp*.052);S.st+=(want-S.st)*(1-exp(-dt*(want?6.5:10)));
   const grip=(off?8:12.5)*(1-.18*wet),lim=hb?2.3:grip/max(sp,4);let yr=clamp(vf*Math.tan(S.st)/2.52*(hb&&sp>6?1.75:1),-lim,lim);if(!air)S.yr+=(yr-S.yr)*(1-exp(-dt*(hb?4.5:9)));
   S.h+=S.yr*dt;const k=hb?1.35:off?3.6:6.2-1.8*wet;if(!air)vl*=exp(-k*dt);
