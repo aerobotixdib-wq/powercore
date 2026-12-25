@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
   <div class="b">
     <div class="row" id="times"></div>
     <div class="row" id="paints"></div>
+    <div class="row" id="modes"><button class="chip" data-e="1" aria-pressed="true">Easy steering</button><button class="chip" data-e="0" aria-pressed="false">Free steering</button></div>
     <button id="go" disabled>Growing the forest</button>
   </div>
 </div>
@@ -60,6 +61,7 @@ button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
 .pad{position:absolute;left:14px;bottom:26px;display:grid;gap:9px}.r{display:flex;gap:8px}
 .pad button{border-radius:14px;background:#10291f8c;border:2px solid #fffaf04d;font-weight:700;font-size:17px;touch-action:none;width:58px;height:54px}
 #padR{left:auto;right:14px}
+.zone{position:absolute;bottom:0;width:50%;height:46%;pointer-events:auto;touch-action:none}#zL{left:0}#zR{right:0}
 .stick{position:relative;width:148px;height:148px;border-radius:50%;background:#10291f80;border:2px solid #fffaf04d;touch-action:none;pointer-events:auto}
 #whl{position:absolute;inset:6px;width:132px;height:132px;pointer-events:none}
 #knob{position:absolute;left:42px;top:42px;width:60px;height:60px;border-radius:50%;background:#ff4a2a;border:4px solid #fffaf0;pointer-events:none}
@@ -77,6 +79,7 @@ button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
   <div id="spd"><b id="sp">0</b> km/h</div><div id="stat"><div id="bar" role="img" aria-label="Car health"><i id="hp"></i></div><span><b id="kl">0</b> ghosts</span></div>
   <div id="aim"></div>
   <div id="keys">W or Up to drive, A and D to steer, S to brake, Space to drift. The gun fires by itself: aim with the mouse.</div>
+  <div class="zone" id="zL"></div><div class="zone" id="zR"></div>
   <div class="pad" id="padL"><div class="r"><button id="bGo" aria-pressed="false">Go</button><button id="bBr">Brake</button><button id="bDr">Drift</button></div>
     <div class="stick" id="stL" aria-label="Steering wheel, slide left or right"><svg id="whl" viewBox="-50 -50 100 100"><circle r="42" fill="none" stroke="#fffaf0" stroke-width="9"/><path d="M-40 -4H40M0 0V40" stroke="#fffaf0" stroke-width="9"/><circle r="13" fill="#ffc22e"/><path d="M-9 -42H9" stroke="#ffc22e" stroke-width="9"/></svg></div></div>
   <div class="pad" id="padR"><div class="stick" id="stR" aria-label="Gun joystick, push any way to aim"><i>&#9650;</i><i>&#9654;</i><i>&#9660;</i><i>&#9664;</i><b id="knob"></b></div></div>
@@ -454,7 +457,7 @@ const armG=(()=>{const b=new B,c=[.19,.215,.16];b.tube([V(0,0,0),V(.22,-.12,.3),
 const eyeG=new THREE.SphereGeometry(.056,14,12),beamG=(()=>{const g=new THREE.CylinderGeometry(1.05,.03,9,20,1,true);g.rotateX(PI/2);g.translate(0,0,4.5);return g})();
 const ghosts=[];for(let i=0;i<8;i++){const g=new THREE.Group,m=new THREE.Mesh(ghostG,gmat),L=[];g.add(m);for(const s of[-1,1]){const a=new THREE.Mesh(armG,gmat);a.scale.x=s;a.position.set(s*.27,2,.05);g.add(a);L.push(a);const e=new THREE.Mesh(eyeG,eyeM);e.position.set(s*.112,2.53,.29);g.add(e);const q=new THREE.Mesh(beamG,beamM);q.position.copy(e.position);q.rotation.set(.13,s*.05,0);g.add(q)}
   g.visible=false;g.scale.setScalar(1.18);scene.add(g);ghosts.push({g,L,on:0,x:0,y:0,z:0,h:0,hp:0,rush:0,ph:i*1.7,w:0,hit:0,sx:0,sy:0,vis:0,d:0})}
-const F={kills:0,hp:100,hurt:0,fire:0,cool:0,rx:0,ry:0,lock:null,jx:0,jy:0,over:0,heat:0,shots:0};
+const F={easy:store.get('mm-easy')!=='0',kills:0,hp:100,hurt:0,fire:0,cool:0,rx:0,ry:0,lock:null,jx:0,jy:0,over:0,heat:0,shots:0};
 function clearGhosts(){for(const g of ghosts){g.on=0;g.w=RR(.5,3);g.g.visible=false}F.lock=null}
 function spawn(g){const i=(carIdx+floor(RR(38,95)))%RN,p=road[i],o=RR(-5.6,5.6);g.x=p.x+p.tz*o;g.z=p.z-p.tx*o;g.y=p.y;g.on=1;g.hp=5+min(4,floor(F.kills/15));g.rush=0;g.hit=0;g.g.visible=true}
 const boom=(g,n,hurt)=>{const p=V(0,0,0);for(let k=0;k<n;k++){p.set(g.x+RR(-.5,.5),g.y+RR(.4,3),g.z+RR(-.5,.5));spark(p,hurt?[1,.25,.08]:[.25,.85,.75],RR(.5,1.3),RR(.4,.9),2.6,1.2)}};
@@ -468,7 +471,7 @@ function haunt(dt){
     g.h=atan2(cx,cz);const gy=H(g.x,g.z);g.y+=(max(gy,g.y-2)+.25+sin(U.uT.value*2+g.ph)*.18-g.y)*min(1,dt*6);
     g.g.position.set(g.x,g.y,g.z);g.g.rotation.set(g.rush?.16:0,g.h+sin(U.uT.value*1.3+g.ph)*.12,sin(U.uT.value*1.7+g.ph)*.07);const up=g.rush?-.35:.55;g.L.forEach((a,k)=>{a.rotation.x=up+sin(U.uT.value*(g.rush?9:2)+g.ph+k*2)*.22});g.g.scale.setScalar(1.18*(g.hit>0?1+.06*sin(U.uT.value*70):1));
     const ahead=-cx*sin(S.h)-cz*cos(S.h);
-    if(d<2.5&&!F.over){boom(g,16,1);die(g);F.hp-=7;F.hurt=1;S.yr+=RR(-.5,.5);noise(.35,260,.5);if(F.hp<=0){F.hp=0;F.over=1;F.fire=0;tch.G=0;goLabel();$('ovK').textContent=F.kills;$('over').hidden=false;const b=+store.get('mm-ghosts')||0;if(F.kills>b)store.set('mm-ghosts',F.kills);$('ovB').textContent=max(b,F.kills)}}
+    if(d<2.5&&!F.over){boom(g,16,1);die(g);F.hp-=7;F.hurt=1;if(!F.easy)S.yr+=RR(-.5,.5);noise(.35,260,.5);if(F.hp<=0){F.hp=0;F.over=1;F.fire=0;tch.G=0;goLabel();$('ovK').textContent=F.kills;$('over').hidden=false;const b=+store.get('mm-ghosts')||0;if(F.kills>b)store.set('mm-ghosts',F.kills);$('ovB').textContent=max(b,F.kills)}}
     else if(ahead<-28||d>230)die(g);
   })}
 function die(g){g.on=0;g.w=RR(.6,2.4);g.g.visible=false;if(F.lock==g)F.lock=null}
@@ -476,9 +479,9 @@ function die(g){g.on=0;g.w=RR(.6,2.4);g.g.visible=false;if(F.lock==g)F.lock=null
 function shoot(dt){
   const w=innerWidth,h=innerHeight,u=min(w,h);
   for(const g of ghosts){g.vis=0;if(!g.on||g.d>85)continue;pv.set(g.x,g.y+2.3,g.z).project(camera);if(pv.z<1&&abs(pv.x)<.97&&abs(pv.y)<.95){g.vis=1;g.sx=(pv.x+1)/2*w;g.sy=(1-pv.y)/2*h}}
-  const m=hypot(F.jx,F.jy),sc=h/(2*Math.tan(camera.fov*PI/360));if(m>.08){const v=u*1.5*m*dt;F.rx+=F.jx*v;F.ry+=F.jy*v}
+  const m=hypot(F.jx,F.jy),sc=h/(2*Math.tan(camera.fov*PI/360));if(m>.08){const v=u*(F.easy?1.15:1.4)*m*m*dt+u*.12*dt;F.rx+=F.jx*v;F.ry+=F.jy*v}
   F.lock=null;let b=1e9;for(const g of ghosts)if(g.vis){const px=sc/max(g.d+4,3),dx=abs(g.sx-F.rx),dy=abs(g.sy-F.ry);if(dx<px*.85+15&&dy<px*1.5+13){const e=dx+dy+g.d;if(e<b){b=e;F.lock=g}}}
-  if(F.lock&&m<.55&&COARSE){const q=1-exp(-dt*3);F.rx+=(F.lock.sx-F.rx)*q;F.ry+=(F.lock.sy-F.ry)*q}
+  if(COARSE&&m<.93){let k=null,c=u*(F.easy?.2:.1);for(const g of ghosts)if(g.vis){const e=hypot(g.sx-F.rx,g.sy-F.ry);if(e<c){c=e;k=g}}if(!k&&F.easy&&m<.08){const q=1-exp(-dt*1.6);F.rx+=(w/2-F.rx)*q;F.ry+=(h*.36-F.ry)*q}if(k){const q=1-exp(-dt*(F.easy?6:3)*(1-m*.75));F.rx+=(k.sx-F.rx)*q;F.ry+=(k.sy-F.ry)*q}}
   F.rx=clamp(F.rx,20,w-20);F.ry=clamp(F.ry,h*.08,h*.8);
   pv.set(F.rx/w*2-1,1-F.ry/h*2,.5).unproject(camera).sub(camera.position).normalize();const far=F.lock?hypot(F.lock.d+3,0):42;av.copy(camera.position).addScaledVector(pv,far+(S.cam==2?0:4));
   /* turn the gun */
@@ -498,7 +501,7 @@ const moan=d=>voice(170,290,1.3,.16),shriek=()=>voice(820,210,.5,.22);
 /* ---------- driving ---------- */
 const S={x:0,y:0,z:0,h:0,vx:0,vz:0,vy:0,yr:0,st:0,pit:0,rol:0,vf:0,vl:0,acc:0,g:0,play:false,lap:0,t:0,half:false,best:+store.get('mm-best')||0,drift:0,total:0,cam:0};
 const key={},tch={};
-function place(i,keep){const p=road[i];carIdx=i;Object.assign(S,{x:p.x-p.tz*0+p.tz*-1.7,z:p.z+p.tx*1.7,y:p.y+.05,h:atan2(p.tx,p.tz),vx:0,vz:0,vy:0,yr:0,st:0,vf:0,vl:0,acc:0,drift:0});S.g=S.y;if(!keep){S.t=0;S.half=false;S.lap=0}snap=true}
+function place(i,keep){S.lane=-1.7;const p=road[i];carIdx=i;Object.assign(S,{x:p.x-p.tz*0+p.tz*-1.7,z:p.z+p.tx*1.7,y:p.y+.05,h:atan2(p.tx,p.tz),vx:0,vz:0,vy:0,yr:0,st:0,vf:0,vl:0,acc:0,drift:0});S.g=S.y;if(!keep){S.t=0;S.half=false;S.lap=0}snap=true}
 let snap=true;
 function say(t){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>m.style.opacity=0,1700)}
 const fmt=t=>`${floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`;
@@ -507,7 +510,9 @@ function drive(dt){
   const sn=sin(S.h),cs=cos(S.h);let vf=S.vx*sn+S.vz*cs,vl=S.vx*cs-S.vz*sn;if(tch.halt&&vf<1)tch.halt=0;const sp=abs(vf),gy=ground(S.x,S.z),off=ground.d>4.6,wet=U.uWet.value,v0=vf;
   const air=S.y>gy+.25;
   if(!air){if(G)vf+=(vf<0?17:4.5*(1-vf/(off?9:12)))*dt;if(Bk)vf+=vf>.4?-17*dt:-6*(1+vf/11)*dt;if(!G&&!Bk)vf-=vf*.32*dt;vf-=vf*(off?.42:.03)*dt;if(hb)vf-=vf*.45*dt;}
-  const want=((L?1:0)-(Rr?1:0)-(tch.S||0))*.32/(1+sp*.052);S.st+=(want-S.st)*(1-exp(-dt*(want?6.5:10)));
+  const turn=(L?1:0)-(Rr?1:0)-(tch.S||0);let want=turn*.32/(1+sp*.052);
+  if(F.easy&&vf>-.5&&!Bk){S.lane=clamp((S.lane??-1.7)+turn*4.6*dt,-3,3);const p=road[(carIdx+3+floor(sp*.22))%RN],a=road[carIdx],b=road[(carIdx+11)%RN],bend=abs(atan2(a.tx*b.tz-a.tz*b.tx,a.tx*b.tx+a.tz*b.tz)),cap=mix(12,5.5,ss(.35,1,bend)),ln=S.lane*mix(1,.45,ss(.3,.9,bend)),dx=p.x+p.tz*ln-S.x,dz=p.z-p.tx*ln-S.z,e=atan2(dx*cs-dz*sn,dx*sn+dz*cs);want=clamp(Math.atan(5.04*sin(clamp(e,-1.5,1.5))/max(hypot(dx,dz),4)),-.5,.5);if(vf>cap)vf-=min(vf-cap,9*dt)}
+  S.st+=(want-S.st)*(1-exp(-dt*(want?6.5:10)));
   const grip=(off?8:12.5)*(1-.18*wet),lim=hb?2.3:grip/max(sp,4);let yr=clamp(vf*Math.tan(S.st)/2.52*(hb&&sp>6?1.75:1),-lim,lim);if(!air)S.yr+=(yr-S.yr)*(1-exp(-dt*(hb?4.5:9)));
   S.h+=S.yr*dt;const k=hb?1.35:off?3.6:6.2-1.8*wet;if(!air)vl*=exp(-k*dt);
   /* keep the world velocity while the nose turns, so slides come out naturally */
@@ -561,10 +566,11 @@ const goLabel=()=>{const b=$('bGo');b.textContent=tch.G?'Stop':'Go';b.classList.
 $('bGo').onpointerdown=e=>{e.preventDefault();if(F.over)return;tch.G=tch.G?0:1;tch.halt=tch.G?0:1;goLabel()};
 $('bGo').onkeydown=e=>{if(e.key=='Enter')$('bGo').onpointerdown(e)};
 /* two controllers: wheel steers, joystick aims */
-const stick=(id,f)=>{const el=$(id);let p=null,cx=0,cy=0;const mv=e=>{if(e.pointerId!==p)return;let x=(e.clientX-cx)/46,y=(e.clientY-cy)/46;const l=hypot(x,y);if(l>1){x/=l;y/=l}f(x,y)},up=e=>{if(e.pointerId===p){p=null;f(0,0)}};
-  el.onpointerdown=e=>{e.preventDefault();if(p!=null)return;p=e.pointerId;try{el.setPointerCapture(p)}catch{}const b=el.getBoundingClientRect();cx=b.left+b.width/2;cy=b.top+b.height/2;if(id=='stL')cx=clamp(e.clientX,cx-26,cx+26);mv(e)};el.onpointermove=mv;el.onpointerup=el.onpointercancel=el.onlostpointercapture=up;addEventListener('blur',()=>{p=null;f(0,0)})};
-stick('stL',x=>{tch.S=abs(x)<.06?0:x;$('whl').style.transform=`rotate(${x*105}deg)`});
-stick('stR',(x,y)=>{F.jx=x;F.jy=y;$('knob').style.transform=`translate(${x*42}px,${y*42}px)`});
+/* On the control itself the push is measured from its middle; elsewhere on that side, from where the thumb landed. */
+const stick=(id,zone,f)=>{const el=$(id);let p=null,cx=0,cy=0;const mv=e=>{if(e.pointerId!==p)return;let x=(e.clientX-cx)/50,y=(e.clientY-cy)/50;const l=hypot(x,y);if(l>1){x/=l;y/=l;cx=e.clientX-x*50;cy=e.clientY-y*50}f(x,y)},up=e=>{if(e.pointerId===p){p=null;f(0,0)}};
+  for(const t of[el,$(zone)]){t.onpointerdown=e=>{e.preventDefault();if(p!=null)return;p=e.pointerId;try{t.setPointerCapture(p)}catch{}const b=el.getBoundingClientRect();cx=b.left+b.width/2;cy=b.top+b.height/2;if(t!=el){cx=e.clientX;cy=e.clientY}mv(e)};t.onpointermove=mv;t.onpointerup=t.onpointercancel=t.onlostpointercapture=up}addEventListener('blur',()=>{p=null;f(0,0)})};
+stick('stL','zL',x=>{tch.S=abs(x)<.06?0:x;$('whl').style.transform=`rotate(${x*105}deg)`});
+stick('stR','zR',(x,y)=>{F.jx=x;F.jy=y;$('knob').style.transform=`translate(${x*42}px,${y*42}px)`});
 addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&S.play&&!COARSE){F.rx=e.clientX;F.ry=e.clientY}});
 $('again').onclick=()=>{F.over=0;F.fire=1;F.hp=100;F.kills=0;$('over').hidden=true;clearGhosts();reset();hud()};
 hold('bBr','B');hold('bDr','D');addEventListener('contextmenu',e=>e.preventDefault());
@@ -575,8 +581,9 @@ $('times').innerHTML=[3,1,2,0].map(i=>`<button class="chip" data-i="${i}">${SKIE
 $('paints').innerHTML=PAINT.map((p,i)=>`<button class="sw" data-i="${i}" aria-label="${p[0]} paint" aria-pressed="${!i}" style="background:#${p[1].toString(16).padStart(6,'0')}"></button>`).join('');
 $('times').onclick=e=>{const b=e.target.closest('button');if(b&&ready)setSky(+b.dataset.i)};
 let pc=0;const setPaint=i=>{pc=i;paint.color.setHex(PAINT[i][1]);document.querySelectorAll('.sw').forEach((b,k)=>b.setAttribute('aria-pressed',k==i))};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;F.easy=b.dataset.e=='1';store.set('mm-easy',b.dataset.e);showMode()};const showMode=()=>document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.e=='1')==F.easy));showMode();
 $('paints').onclick=e=>{const b=e.target.closest('button');if(b)setPaint(+b.dataset.i)};
-function begin(){S.play=true;snap=true;$('start').hidden=true;$('hud').hidden=false;$('keys').hidden=COARSE;$('padL').hidden=$('padR').hidden=!COARSE;F.rx=innerWidth/2;F.ry=innerHeight*.36;F.jx=F.jy=0;F.fire=1;clearGhosts();hud()}
+function begin(){S.play=true;snap=true;$('start').hidden=true;$('hud').hidden=false;$('keys').hidden=COARSE;$('padL').hidden=$('padR').hidden=$('zL').hidden=$('zR').hidden=!COARSE;$('bDr').hidden=F.easy;F.rx=innerWidth/2;F.ry=innerHeight*.36;F.jx=F.jy=0;F.fire=1;clearGhosts();hud()}
 $('go').onclick=()=>{startAudio();$('go').blur();begin();say(COARSE?'Tap Go once to drive':'Here they come')};
 document.addEventListener('visibilitychange',()=>audio.ctx?.[document.hidden?'suspend':'resume']());
 
