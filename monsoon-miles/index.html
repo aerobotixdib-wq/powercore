@@ -460,7 +460,7 @@ function spawn(g){const i=(carIdx+floor(RR(38,95)))%RN,p=road[i],o=RR(-5.6,5.6);
 const boom=(g,n,hurt)=>{const p=V(0,0,0);for(let k=0;k<n;k++){p.set(g.x+RR(-.5,.5),g.y+RR(.4,3),g.z+RR(-.5,.5));spark(p,hurt?[1,.25,.08]:[.25,.85,.75],RR(.5,1.3),RR(.4,.9),2.6,1.2)}};
 const pv=V(0,0,0),av=V(0,0,0),mz=V(0,0,0),lp=V(0,0,0);
 function haunt(dt){
-  const live=min(8,3+floor(F.kills/8)),sp=9+min(7,F.kills*.12);
+  const live=min(5,2+floor(F.kills/15)),sp=3.5+min(2.5,F.kills*.04);
   ghosts.forEach((g,n)=>{if(!g.on){g.w-=dt;if(n<live&&g.w<0&&!F.over)spawn(g);return}
     const lead=clamp(hypot(S.x-g.x,S.z-g.z)/40,0,.7),dx=S.x+S.vx*lead-g.x,dz=S.z+S.vz*lead-g.z,cx=S.x-g.x,cz=S.z-g.z,d=g.d=hypot(cx,cz),l=hypot(dx,dz)||1;
     if(!g.rush&&d<62){g.rush=1;if(d<62)moan(d)}
@@ -468,7 +468,7 @@ function haunt(dt){
     g.h=atan2(cx,cz);const gy=H(g.x,g.z);g.y+=(max(gy,g.y-2)+.25+sin(U.uT.value*2+g.ph)*.18-g.y)*min(1,dt*6);
     g.g.position.set(g.x,g.y,g.z);g.g.rotation.set(g.rush?.16:0,g.h+sin(U.uT.value*1.3+g.ph)*.12,sin(U.uT.value*1.7+g.ph)*.07);const up=g.rush?-.35:.55;g.L.forEach((a,k)=>{a.rotation.x=up+sin(U.uT.value*(g.rush?9:2)+g.ph+k*2)*.22});g.g.scale.setScalar(1.18*(g.hit>0?1+.06*sin(U.uT.value*70):1));
     const ahead=-cx*sin(S.h)-cz*cos(S.h);
-    if(d<2.5&&!F.over){boom(g,16,1);die(g);F.hp-=14;F.hurt=1;S.yr+=RR(-.5,.5);noise(.35,260,.5);if(F.hp<=0){F.hp=0;F.over=1;F.fire=0;tch.G=0;goLabel();$('ovK').textContent=F.kills;$('over').hidden=false;const b=+store.get('mm-ghosts')||0;if(F.kills>b)store.set('mm-ghosts',F.kills);$('ovB').textContent=max(b,F.kills)}}
+    if(d<2.5&&!F.over){boom(g,16,1);die(g);F.hp-=7;F.hurt=1;S.yr+=RR(-.5,.5);noise(.35,260,.5);if(F.hp<=0){F.hp=0;F.over=1;F.fire=0;tch.G=0;goLabel();$('ovK').textContent=F.kills;$('over').hidden=false;const b=+store.get('mm-ghosts')||0;if(F.kills>b)store.set('mm-ghosts',F.kills);$('ovB').textContent=max(b,F.kills)}}
     else if(ahead<-28||d>230)die(g);
   })}
 function die(g){g.on=0;g.w=RR(.6,2.4);g.g.visible=false;if(F.lock==g)F.lock=null}
@@ -506,8 +506,8 @@ function drive(dt){
   const L=key.ArrowLeft||key.KeyA||tch.L,Rr=key.ArrowRight||key.KeyD||tch.R,Bk=key.ArrowDown||key.KeyS||tch.B||tch.halt,G=!Bk&&(key.ArrowUp||key.KeyW||tch.G),hb=key.Space||tch.D;
   const sn=sin(S.h),cs=cos(S.h);let vf=S.vx*sn+S.vz*cs,vl=S.vx*cs-S.vz*sn;if(tch.halt&&vf<1)tch.halt=0;const sp=abs(vf),gy=ground(S.x,S.z),off=ground.d>4.6,wet=U.uWet.value,v0=vf;
   const air=S.y>gy+.25;
-  if(!air){if(G)vf+=(vf<0?17:7.5*(1-vf/(off?18:28)))*dt;if(Bk)vf+=vf>.4?-17*dt:-6*(1+vf/11)*dt;if(!G&&!Bk)vf-=vf*.32*dt;vf-=vf*(off?.42:.03)*dt;if(hb)vf-=vf*.45*dt;}
-  const want=((L?1:0)-(Rr?1:0)-(tch.S||0))*.56/(1+sp*.052);S.st+=(want-S.st)*(1-exp(-dt*(want?6.5:10)));
+  if(!air){if(G)vf+=(vf<0?17:4.5*(1-vf/(off?9:12)))*dt;if(Bk)vf+=vf>.4?-17*dt:-6*(1+vf/11)*dt;if(!G&&!Bk)vf-=vf*.32*dt;vf-=vf*(off?.42:.03)*dt;if(hb)vf-=vf*.45*dt;}
+  const want=((L?1:0)-(Rr?1:0)-(tch.S||0))*.32/(1+sp*.052);S.st+=(want-S.st)*(1-exp(-dt*(want?6.5:10)));
   const grip=(off?8:12.5)*(1-.18*wet),lim=hb?2.3:grip/max(sp,4);let yr=clamp(vf*Math.tan(S.st)/2.52*(hb&&sp>6?1.75:1),-lim,lim);if(!air)S.yr+=(yr-S.yr)*(1-exp(-dt*(hb?4.5:9)));
   S.h+=S.yr*dt;const k=hb?1.35:off?3.6:6.2-1.8*wet;if(!air)vl*=exp(-k*dt);
   /* keep the world velocity while the nose turns, so slides come out naturally */
@@ -522,7 +522,7 @@ function drive(dt){
   const slip=abs(vl);if(!air&&(slip>3.2||off&&sp>7)&&R()<dt*46){const s=R()<.5?.75:-.75;puff(S.x-fx*1.3+fz*s,S.y+.15,S.z-fz*1.3-fx*s,off?1:.6)}
   if(slip>3&&sp>8&&!off)S.drift+=slip*dt*12;else if(S.drift>0){if(S.drift>60){S.total+=floor(S.drift);say('Drift +'+floor(S.drift))}S.drift=0}
   S.t+=dt;const u=carIdx/RN;if(u>.45&&u<.55)S.half=true;if(u<.05&&S.half){S.half=false;S.lap++;if(!S.best||S.t<S.best){S.best=S.t;store.set('mm-best',S.t.toFixed(2));say('Best lap '+fmt(S.t))}else say('Lap '+fmt(S.t));S.t=0}
-  if(audio.ctx){const n=audio.ctx.currentTime,gr=[0,10,18,27,37,60].findIndex((a,i,r)=>sp<r[i+1]),lo=[0,10,18,27,37][gr]||0,hi=[10,18,27,37,60][gr]||60,rp=38+(.3+.7*(sp-lo*.55)/(hi-lo*.55))*(G?112:92);for(const [o,m]of audio.o)o.frequency.setTargetAtTime(rp*m,n,.06);audio.f.frequency.setTargetAtTime(G?420+sp*26:260+sp*9,n,.08);audio.eg.gain.setTargetAtTime(G?.3:.15,n,.08);audio.wind.gain.setTargetAtTime(min(.3,sp*sp/6500+(off?sp*.007:0)),n,.1);audio.skid.gain.setTargetAtTime(!off&&!air&&slip>3?min(.22,slip*.025):0,n,.05)}
+  if(audio.ctx){const sp=abs(vf)*2.4,n=audio.ctx.currentTime,gr=[0,10,18,27,37,60].findIndex((a,i,r)=>sp<r[i+1]),lo=[0,10,18,27,37][gr]||0,hi=[10,18,27,37,60][gr]||60,rp=38+(.3+.7*(sp-lo*.55)/(hi-lo*.55))*(G?112:92);for(const [o,m]of audio.o)o.frequency.setTargetAtTime(rp*m,n,.06);audio.f.frequency.setTargetAtTime(G?420+sp*26:260+sp*9,n,.08);audio.eg.gain.setTargetAtTime(G?.3:.15,n,.08);audio.wind.gain.setTargetAtTime(min(.3,sp*sp/6500+(off?sp*.007:0)),n,.1);audio.skid.gain.setTargetAtTime(!off&&!air&&slip>3?min(.22,slip*.025):0,n,.05)}
   tailM.emissiveIntensity=Bk?6:tailBase;
 }
 function pose(dt){car.position.set(S.x,S.y,S.z);car.rotation.set(S.pit,S.h,S.rol,'YXZ');
