@@ -83,6 +83,12 @@ button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
 </div>
 <div id="hurt"></div>
 <div id="over" hidden><h2>The ghosts got you</h2><p><b id="ovK">0</b> ghosts shot. Your best is <b id="ovB">0</b>.</p><button id="again">Drive again</button></div>
+<script>
+/* say plainly why the game cannot start, instead of waiting for ever */
+{const b=document.getElementById('go'),t=document.createElement('canvas');let gl;try{gl=t.getContext('webgl2')}catch{}
+if(!gl)b.textContent='This browser has no 3D graphics. Try Chrome.';else gl.getExtension('WEBGL_lose_context')?.loseContext();
+addEventListener('error',e=>{if(b.disabled&&gl)b.textContent=e.target&&e.target.tagName=='SCRIPT'?'Files did not load. Check the internet and reload.':'Could not start: '+(e.message||'unknown error')},true)}
+</script>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
